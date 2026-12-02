@@ -1,43 +1,19 @@
-# AI 编程文件系统索引协议 · 模板仓库
+# ai-domain-miner
 
-> 一套让 AI 先读规则、建索引、再精准改代码的协议。
-> 本仓库是它的 **GitHub Template**：用它开一个新仓库，`docs/` 骨架和项目级 `AGENTS.md` 会一起就位。
+> AI 域名挖掘器 —— 智能域名生成、批量查询与自动评分工具。
 
-**English**: A GitHub template for the AI-Coding / Vibe-Coding File System Index Protocol.
-Create a new repository from it, and the `docs/` skeleton plus a project-level `AGENTS.md` come pre-wired.
-
----
-
-## 快速开始（三步）
-
-**1. 用模板建仓库**
-
-在本仓库页面点 **Use this template → Create a new repository**，输入你自己的项目名。
-
-这样得到的是一份**干净的新仓库**：没有本仓库的提交历史，`docs/` 骨架和四个索引目录都已就位。
-
-**2. 克隆到本地**
-
-```bash
-git clone https://github.com/<你的账号>/<你的项目名>.git
-cd <你的项目名>
-```
-
-**3. 第一次接入：让 AI 只建索引，别改代码**
-
-在 DSH / Claude Code / Cursor 等支持 `AGENTS.md` 的 Agent 里，直接说：
-
-```text
-按 docs/AI_SYSTEM_RULES.md 接入本项目：先读 docs/AI_SYSTEM_RULES.md
-和 docs/AI项目开发补充指南.md，然后基于当前真实文件系统生成
-docs/root/、docs/tree/、docs/flow-root/、docs/flow-tree/ 四类索引。
-本次只生成索引，不修改任何业务代码；无法确认的链路标记为「待确认」，不要编造。
-```
-
-> 这一步是**唯一需要手动点火的一次**。之后每次开发，Agent 都会先读索引再动手，
-> 相关内容已写进本仓库根目录的 `AGENTS.md`，不会再出现「忘了先建地图就乱改代码」。
+[![Private](https://img.shields.io/badge/repository-private-red)](https://github.com/TaoJinGe/ai-domain-miner)
+![Status](https://img.shields.io/badge/status-initialized-blue)
 
 ---
+
+## 项目状态
+
+**当前阶段：仓库初始化完成，尚未开始编码。**
+
+本仓库已从 [`TaoJinGe/ai-index-protocol-template`](https://github.com/TaoJinGe/ai-index-protocol-template)
+以 GitHub Template 方式生成独立仓库（非 Fork），保留了模板的通用开发规范与 AI 协作协议。
+软件功能需求文档将在后续单独提供，确认需求后再进入开发。
 
 ## 仓库结构
 
@@ -45,60 +21,51 @@ docs/root/、docs/tree/、docs/flow-root/、docs/flow-tree/ 四类索引。
 .
 ├── AGENTS.md                       # 项目级触发器：强制读规则、缺索引先建、改完回写
 ├── README.md                       # 本文件
-├── LICENSE
+├── LICENSE                         # MIT
+├── .gitignore                      # 密钥 / 本地数据 / 日志 / 构建产物忽略规则
+├── .env.example                    # 环境变量示例（仅空值与占位符，禁止填真实密钥）
 └── docs/
     ├── AI_SYSTEM_RULES.md          # 唯一规则文件（不可拆分）
     ├── AI项目开发补充指南.md         # 项目级补充（可裁剪，路径不可改）
-    ├── root/.gitkeep               # 一级目录索引 ROOT_MAP_*.md 生成于此
-    ├── tree/.gitkeep               # 二级文件索引 <path>.md 生成于此
-    ├── flow-root/.gitkeep          # 功能域总览 FLOW_ROOT_MAP_*.md 生成于此
-    └── flow-tree/.gitkeep          # 功能链路 FLOW_*.md 生成于此
+    ├── root/                       # 一级目录索引 ROOT_MAP_*.md
+    ├── tree/                       # 二级文件索引 <path>.md
+    ├── flow-root/                  # 功能域总览 FLOW_ROOT_MAP_*.md
+    └── flow-tree/                  # 功能链路 FLOW_*.md
 ```
 
-### 四个目录为什么是空的
+四个索引目录目前仅含 `.gitkeep` 占位，表示**尚未接入协议**。
+按 `AGENTS.md` 的自举规则，首次接入时只生成索引、不改业务代码，生成后向用户报告并确认。
 
-不是漏了，是**故意的**。`AI_SYSTEM_RULES.md` 第六章写死一条红线：
+## 开发规范
 
-> 索引必须来源于真实文件系统，**不允许预设不存在结构**。
+本仓库沿用模板的 AI 文件系统索引协议，开发前必读：
 
-所以模板里只放 `.gitkeep` 占位，保证 `Use this template` 出来的新仓库能保留这四个目录，
-但绝不预填任何示例索引——预填的假索引会被 AI 当成真实地图，比没有索引更危险。
+1. [`docs/AI_SYSTEM_RULES.md`](docs/AI_SYSTEM_RULES.md) —— 唯一规则文件
+2. [`docs/AI项目开发补充指南.md`](docs/AI项目开发补充指南.md) —— 项目级补充约束
+3. 本次任务相关的 `docs/root/`、`docs/tree/`、`docs/flow-root/`、`docs/flow-tree/` 索引
 
-判断规则很简单：**目录在、只有 `.gitkeep` ＝ 尚未接入，需要先跑第 3 步。**
+核心约束摘要：先读规则与索引再动手、单文件 ≤ 300 行、单文件单职责、
+索引必须来源于真实文件系统、改完必须回写索引。
 
----
+## 敏感信息规则（强制）
 
-## 这套协议在解决什么
+即使仓库为 **Private**，以下规则同样严格执行：
 
-AI 编程真正危险的地方通常不是「不会写代码」，而是：
+- 真实 API Key、Token、阿里云 AccessKey ID / Secret、AI 模型密钥**一律禁止**写入源码、
+  配置模板、README、测试用例、提交信息或任何受版本控制的文件。
+- 所有本地密钥只放在 `.env`（已被 `.gitignore` 忽略），示例配置只允许空值或占位符。
+- 本地 SQLite 数据库、用户历史数据、运行日志、数据备份、构建产物、`node_modules` 均不提交。
+- 提交前必须检查暂存区内容，确认不含敏感信息。
 
-- 不知道该改哪个文件 → 全项目扫描，烧掉上下文
-- 不知道一个按钮背后牵着哪些接口和数据表
-- 改动范围不可控，新功能覆盖旧功能
-- 项目越改越乱，几个月后连作者自己都忘了链路
+## 本地初始化
 
-协议用两张地图解决：
+```bash
+git clone https://github.com/TaoJinGe/ai-domain-miner.git
+cd ai-domain-miner
+cp .env.example .env    # 填入本机真实配置，.env 不会入库
+```
 
-| 地图 | 文件 | 回答什么问题 |
-|---|---|---|
-| 文件地图 | `docs/root/` + `docs/tree/` | **我该改哪个文件？** |
-| 功能链路地图 | `docs/flow-root/` + `docs/flow-tree/` | **我改这里会影响谁？** |
-
-配套的强制约束：单文件 ≤ 300 行、单文件单职责、`FLOW_ID` 唯一编号、修改前后必须同步索引。
-
-完整规则见 [`docs/AI_SYSTEM_RULES.md`](docs/AI_SYSTEM_RULES.md)，
-项目级补充见 [`docs/AI项目开发补充指南.md`](docs/AI项目开发补充指南.md)。
-
----
-
-## 兼容性
-
-- **GitHub**：本仓库已开启 Template 功能，可直接 Use this template
-- **Agent**：依赖 `AGENTS.md` 约定；同时兼容 Claude Code 的 `CLAUDE.md`
-  （`~/.dsh/AGENTS.md` 之类的用户全局规范会与项目级 `AGENTS.md` 同时生效，
-  内容完全相同时会自动去重，不会重复占用上下文）
-- **项目类型**：适合中大型站点、SaaS、管理后台、多页面工具站，以及需要长期维护的项目；
-  一次性小 Demo、单页静态页用它属于杀鸡用牛刀
+依赖安装、启动方式等将在需求文档确认、技术选型定稿后补充。
 
 ## License
 
