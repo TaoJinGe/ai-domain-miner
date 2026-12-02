@@ -1,0 +1,23 @@
+{
+  "name": "ai-domain-miner-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build --mode production",
+    "build:dev": "vite build --minify false --mode development",
+    "typecheck": "vue-tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@wailsio/runtime": "3.0.0",
+    "vue": "3.5.46"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.1.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.1",
+    "vue-tsc": "3.3.12"
+  }
+}

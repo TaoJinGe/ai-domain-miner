@@ -1,0 +1,150 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"aidomainminer/internal/domain"
+	"aidomainminer/internal/exporter"
+	"aidomainminer/internal/miner"
+	"aidomainminer/internal/store"
+)
+
+func (s *Service) ListDomains(query store.DomainQuery) (store.Page, error) {
+	return s.controller.DB.ListDomains(context.Background(), query)
+}
+
+func (s *Service) RequeryDomains(ids []int64) error {
+	if len(ids) == 0 {
+		return errors.New("请先选择域名")
+	}
+	if len(ids) > 500 {
+		return errors.New("一次最多重新查询 500 个域名")
+	}
+	return s.controller.Engine.Requery(context.Background(), ids)
+}
+
+func (s *Service) RescoreDomains(ids []int64) error {
+	if len(ids) == 0 {
+		return errors.New("请先选择域名")
+	}
+	if len(ids) > 200 {
+		return errors.New("一次最多重新评分 200 个域名")
+	}
+	return s.controller.Engine.Rescore(context.Background(), ids)
+}
+
+func (s *Service) ExportDomains(req ExportRequest) (ExportResult, error) {
+	c := s.controller
+	var rows []store.Domain
+	var err error
+	if len(req.IDs) > 0 {
+		rows, err = c.DB.ByIDs(context.Background(), req.IDs)
+	} else {
+		rows, err = c.DB.ListForExport(context.Background(), req.Query, 1_000_000)
+	}
+	if err != nil {
+		return ExportResult{}, err
+	}
+	if len(rows) == 0 {
+		return ExportResult{}, errors.New("当前筛选条件没有可导出的域名")
+	}
+	c.mu.Lock()
+	app := c.app
+	c.mu.Unlock()
+	if app == nil {
+		return ExportResult{}, errors.New("窗口尚未就绪")
+	}
+	name := "domains-" + time.Now().Format("20060102-150405") + ".csv"
+	path, err := app.Dialog.SaveFile().
+		SetMessage("导出域名表格").
+		SetFilename(name).
+		AddFilter("CSV 表格", "*.csv").
+		AddFilter("TXT 文本", "*.txt").
+		PromptForSingleSelection()
+	if err != nil {
+		return ExportResult{}, err
+	}
+	if strings.TrimSpace(path) == "" {
+		return ExportResult{Cancelled: true}, nil
+	}
+	if ext := strings.ToLower(filepath.Ext(path)); ext != ".csv" && ext != ".txt" {
+		path += ".csv"
+	}
+	if err := exporter.Write(path, rows, req.PrefixOnly); err != nil {
+		return ExportResult{}, fmt.Errorf("导出失败: %w", err)
+	}
+	return ExportResult{Path: path, Count: len(rows)}, nil
+}
+
+func (s *Service) ImportDomains() (ImportResult, error) {
+	c := s.controller
+	c.mu.Lock()
+	app := c.app
+	c.mu.Unlock()
+	if app == nil {
+		return ImportResult{}, errors.New("窗口尚未就绪")
+	}
+	path, err := app.Dialog.OpenFile().
+		SetTitle("导入历史域名").
+		AddFilter("域名文件", "*.txt;*.csv").
+		PromptForSingleSelection()
+	if err != nil {
+		return ImportResult{}, err
+	}
+	if strings.TrimSpace(path) == "" {
+		return ImportResult{Cancelled: true}, nil
+	}
+	candidates, err := exporter.ReadCandidates(path)
+	if err != nil {
+		return ImportResult{}, err
+	}
+	settings := c.Config.Get()
+	constraints := domain.Constraints{
+		Suffixes: settings.AI.Suffixes, MinPrefixLen: settings.AI.MinPrefixLen,
+		MaxPrefixLen: settings.AI.MaxPrefixLen, AllowDigits: settings.AI.AllowDigits,
+		AllowHyphens: settings.AI.AllowHyphens,
+	}
+	inputs := make([]store.InsertInput, 0, len(candidates))
+	invalid := 0
+	for _, raw := range candidates {
+		n, err := domain.Normalize(raw, constraints)
+		if err != nil {
+			invalid++
+			continue
+		}
+		inputs = append(inputs, store.InsertInput{
+			Full: n.Full, Prefix: n.Prefix, Suffix: n.Suffix, LabelLen: n.LabelLen,
+			LetterLen: n.LetterLen, PromptID: settings.ActivePromptID, Source: "import",
+		})
+	}
+	result, err := c.DB.InsertDomains(context.Background(), inputs)
+	if err != nil {
+		return ImportResult{}, err
+	}
+	c.Hub.Publish(c.Engine.Snapshot())
+	return ImportResult{
+		Path: path, Inserted: result.Inserted, Duplicates: result.Duplicates,
+		Invalid: invalid, Total: len(candidates),
+	}, nil
+}
+
+func (s *Service) ClearData(scope string) (int64, error) {
+	c := s.controller
+	if c.Engine.Snapshot().Status == miner.StatusRunning {
+		return 0, errors.New("请先暂停或停止任务，再清理历史数据")
+	}
+	count, err := c.DB.ClearDomains(context.Background(), scope)
+	if err != nil {
+		return 0, err
+	}
+	if err := c.DB.RebuildQueues(context.Background()); err != nil {
+		return count, err
+	}
+	c.Hub.Publish(c.Engine.Snapshot())
+	return count, nil
+}

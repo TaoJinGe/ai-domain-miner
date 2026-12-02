@@ -1,0 +1,105 @@
+# ROOT_MAP_1 —— 后端与构建入口
+
+本文件覆盖项目根入口、Go 后端模块与构建配置。前端索引见 `ROOT_MAP_2.md`。
+所有路径均对应真实文件；“影响”列说明修改时可能波及的链路。
+
+## 根入口
+
+| 路径 | 说明 | 影响 |
+| --- | --- | --- |
+| `/main.go` | Wails 3 应用入口：创建 Controller、注册单实例/窗口/服务、嵌入前端资源 | 启动、单实例、资源嵌入（FLOW_ID：APP_SINGLE_INSTANCE_001） |
+| `/go.mod` | Go 模块与固定依赖版本 | 所有后端构建 |
+| `/go.sum` | Go 依赖校验和，自动生成 | 依赖一致性 |
+| `/Taskfile.yml` | Wails 构建/运行/打包任务入口 | Windows/macOS 构建 |
+| `/build/` | Wails 平台构建配置、图标、安装包脚本 | 构建、安装包、图标（FLOW_ID：BUILD_PACKAGE_001） |
+
+## internal/app
+
+| 路径 | 说明 | 影响 |
+| --- | --- | --- |
+| `/internal/app/` | 应用装配目录，负责 Wails 控制器、绑定服务、窗口、托盘与事件通知 | 所有 UI 动作与进程生命周期 |
+| `/internal/app/controller.go` | 应用控制器：生命周期、托盘、窗口、休眠、退出、设置应用 | 启动/关闭/休眠/单实例（FLOW_ID：TRAY_CLOSE_HIDE_001、TRAY_SLEEP_001、APP_QUIT_001） |
+| `/internal/app/service.go` | 绑定给前端的核心服务：设置、挖掘控制、测试连接、窗口操作 | 全部 UI 动作（FLOW_ID：SETTINGS_SAVE_001、MINER_START_001） |
+| `/internal/app/service_data.go` | 域名分页、导入导出、手动重查/重评、清理数据 | 结果表格与数据导入导出（FLOW_ID：DOMAIN_LIST_001、DATA_IMPORT_001、DATA_EXPORT_001） |
+| `/internal/app/service_backup.go` | 完整备份/恢复的 UI 服务入口 | 备份恢复（FLOW_ID：DATA_BACKUP_001、DATA_RESTORE_001） |
+| `/internal/app/dto.go` | 前端绑定 DTO：Bootstrap/SettingsInput/导入导出结果 | 前后端契约 |
+| `/internal/app/events.go` | Go→前端事件合并（miner:update/toast），限制统计查询频率 | 实时 UI 更新 |
+| `/internal/app/providers.go` | 用当前设置和系统凭据构建 AI/查询 Provider | 运行配置、凭据读取 |
+| `/internal/app/window.go` | 主窗口选项、关闭 Hook、最小化行为、屏幕尺寸约束 | 窗口行为（FLOW_ID：WINDOW_MINIMIZE_001） |
+| `/internal/app/tray.go` | 系统托盘菜单、托盘启动/暂停、开机启动应用 | 托盘与开机启动（FLOW_ID：TRAY_SHOW_001、AUTOSTART_001） |
+| `/internal/app/service_backup_test.go` | 备份恢复服务集成测试 | 测试 |
+
+## internal/miner
+
+| 路径 | 说明 | 影响 |
+| --- | --- | --- |
+| `/internal/miner/` | 自动挖掘目录，负责循环状态机、限流 Worker、评分与手动补查 | 持续任务与 API 费用 |
+| `/internal/miner/engine_types.go` | 引擎状态/阶段、快照、Provider 接口、内存字段 | 状态机契约（FLOW_ID：MINER_START_001） |
+| `/internal/miner/engine_lifecycle.go` | 启动/恢复/暂停/停止/休眠、提示词版本激活、状态持久化 | 任务生命周期（FLOW_ID：MINER_START_001、MINER_PAUSE_001、MINER_RESUME_001、MINER_STOP_001） |
+| `/internal/miner/engine_loop.go` | 自动循环、限制检查、错误退避 | 持续挖掘（FLOW_ID：MINER_LOOP_001） |
+| `/internal/miner/generate.go` | 生成轮次、规范化去重、低命中自适应、Token 统计 | 生成与去重（FLOW_ID：MINER_LOOP_001） |
+| `/internal/miner/scan.go` | 查询 Worker Pool、统一限流、查询结果批写、致命错误暂停 | 阿里云扫描（FLOW_ID：MINER_LOOP_001） |
+| `/internal/miner/score.go` | 评分分批并发、二次复核、未覆盖域名延后 | AI 评分（FLOW_ID：MINER_LOOP_001） |
+| `/internal/miner/manual.go` | 空闲状态下手动重查/重评的一次性任务 | 手动操作（FLOW_ID：MINER_MANUAL_REQUERY_001、MINER_MANUAL_RESCORE_001） |
+| `/internal/miner/limiter.go` | 共享 QPS 节拍器，不额外创建无限 Goroutine | 查询限流 |
+| `/internal/miner/engine_test.go` | 完整引擎、暂停恢复、持久化、手动操作测试 | 测试 |
+
+## internal/store
+
+| 路径 | 说明 | 影响 |
+| --- | --- | --- |
+| `/internal/store/` | SQLite 数据访问目录，负责迁移、域名、队列、提示词、统计、备份恢复 | 所有持久化与历史数据 |
+| `/internal/store/db.go` | SQLite 连接、WAL 配置、迁移、完整性检查、时间/空值辅助 | 数据库结构与启动 |
+| `/internal/store/models.go` | Domain/Query/Stats/Prompt 结构与状态常量 | 查询/UI 模型 |
+| `/internal/store/domains_write.go` | 生成域名事务写入、去重、队列、评分/查询结果写入 | 核心数据写入（FLOW_ID：MINER_LOOP_001） |
+| `/internal/store/domains_query.go` | 分页、筛选、排序、搜索、导出查询 | 结果表格（FLOW_ID：DOMAIN_LIST_001） |
+| `/internal/store/prompts.go` | 提示词版本、激活版本、评分 stale 标记 | 提示词历史（FLOW_ID：SETTINGS_PROMPT_AUTOSAVE_001） |
+| `/internal/store/queue.go` | 待扫描/待评分队列查询与延后 | 崩溃恢复 |
+| `/internal/store/checks.go` | 查询结果批量写入事务 | 查询落库 |
+| `/internal/store/stats.go` | 统计聚合与记录数 | 顶部/底部统计 |
+| `/internal/store/state.go` | 运行状态 key-value 持久化 | 重启恢复 |
+| `/internal/store/merge.go` | 备份合并恢复（提示词映射、去重） | 合并恢复（FLOW_ID：DATA_RESTORE_001） |
+| `/internal/store/restore.go` | 覆盖恢复、数据库快照、校验 | 覆盖恢复（FLOW_ID：DATA_RESTORE_001） |
+| `/internal/store/recent.go` | 最近域名采样、按 ID 取待处理项 | 生成去重/手动操作 |
+| `/internal/store/scores.go` | 编辑提示词时将已有评分标记 stale | 评分版本语义 |
+| `/internal/store/store_test.go` | 存储层核心测试 | 测试 |
+
+## 其他后端模块
+
+| 路径 | 说明 | 影响 |
+| --- | --- | --- |
+| `/internal/ai/` | AI 调用目录，负责 OpenAI Compatible 客户端、提示词与解析 | 生成/评分费用与质量 |
+| `/internal/checker/` | 域名注册查询目录，统一接口 + 阿里云 + 明确测试 Mock | 真实/模拟注册状态 |
+| `/internal/backup/` | ZIP 备份目录，负责快照封装、校验与提取 | 备份恢复安全 |
+| `/internal/config/` | 非敏感设置与本地路径目录 | 所有运行参数 |
+| `/internal/credentials/` | 系统凭据目录，封装 Windows/macOS 密钥存储 | 密钥安全 |
+| `/internal/domain/` | 域名格式与 IDN 校验目录 | 生成/导入格式 |
+| `/internal/exporter/` | TXT/CSV 导入导出目录 | 数据迁移 |
+| `/internal/assets/` | 嵌入图标目录 | 程序/托盘图标 |
+| `/internal/ai/client.go` | OpenAI Compatible HTTP 客户端、重试、超时、错误分类 | AI 调用 |
+| `/internal/ai/prompts.go` | 生成/评分/复核系统提示词 | 生成与评分质量 |
+| `/internal/ai/parse.go` | 容错 JSON 提取、域名/评分解析 | AI 输出解析 |
+| `/internal/ai/generate.go` | 生成请求与结果去重 | 生成 |
+| `/internal/ai/score.go` | 评分请求与输入域名过滤 | 评分 |
+| `/internal/ai/types.go` | AI 数据结构、错误、退避 | AI 契约 |
+| `/internal/ai/ai_test.go` | HTTP/解析/错误测试 | 测试 |
+| `/internal/checker/checker.go` | 查询器统一接口与结果状态 | 注册商扩展 |
+| `/internal/checker/aliyun.go` | 阿里云 CheckDomain 官方 SDK 实现、错误分类、超时/重试 | 真实查询（FLOW_ID：MINER_LOOP_001） |
+| `/internal/checker/mock.go` | 明确标注的测试模拟查询与配置校验 | 模拟测试 |
+| `/internal/checker/aliyun_test.go` | 阿里云响应/错误分类测试 | 测试 |
+| `/internal/backup/backup.go` | 备份清单、创建、校验、设置读取 | 备份（FLOW_ID：DATA_BACKUP_001） |
+| `/internal/backup/archive.go` | ZIP 写入、数据库提取、哈希校验 | 备份文件安全 |
+| `/internal/backup/validate.go` | 备份 SQLite 完整性与版本校验 | 恢复前校验 |
+| `/internal/backup/backup_test.go` | 备份合并/覆盖测试 | 测试 |
+| `/internal/config/settings.go` | 非敏感设置结构、默认值、规范化 | 所有设置（FLOW_ID：SETTINGS_SAVE_001） |
+| `/internal/config/store.go` | 设置原子读写、Update 回调 | 设置持久化 |
+| `/internal/config/paths.go` | 用户配置/数据/备份/日志目录 | 本地路径 |
+| `/internal/config/settings_test.go` | 设置规范化/持久化测试 | 测试 |
+| `/internal/credentials/manager.go` | Windows Credential Manager/macOS Keychain 封装 | 密钥安全 |
+| `/internal/credentials/manager_test.go` | 内存后端测试 | 测试 |
+| `/internal/domain/validate.go` | 域名清洗、IDN→Punycode、长度/字符/后缀校验 | 格式强校验 |
+| `/internal/domain/validate_test.go` | 域名规则测试 | 测试 |
+| `/internal/exporter/export.go` | TXT/CSV 导出、CSV 注入防护 | 导出（FLOW_ID：DATA_EXPORT_001） |
+| `/internal/exporter/import.go` | TXT/CSV 读取与去重 | 导入（FLOW_ID：DATA_IMPORT_001） |
+| `/internal/exporter/export_test.go` | 导入导出测试 | 测试 |
+| `/internal/assets/assets.go` | 嵌入应用/托盘图标 PNG | 图标 |

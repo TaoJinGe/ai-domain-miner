@@ -1,0 +1,77 @@
+package store
+
+import (
+	"context"
+	"fmt"
+)
+
+func (d *DB) PendingForScan(ctx context.Context, limit int) ([]Domain, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	query := "SELECT " + prefixedDomainColumns("d") + ` FROM queue q
+		JOIN domains d ON d.id=q.domain_id
+		WHERE q.action='scan' AND d.status='pending'
+		ORDER BY q.id ASC LIMIT ?`
+	rows, err := d.sql.QueryContext(ctx, query, limit)
+	if err != nil {
+		return nil, fmt.Errorf("读取待扫描队列失败: %w", err)
+	}
+	defer rows.Close()
+	return scanDomains(rows)
+}
+
+func (d *DB) PendingForScore(ctx context.Context, limit int) ([]Domain, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	query := "SELECT " + prefixedDomainColumns("d") + ` FROM queue q
+		JOIN domains d ON d.id=q.domain_id
+		WHERE q.action='score' AND d.registrable=1 AND d.score IS NULL
+		ORDER BY q.id ASC LIMIT ?`
+	rows, err := d.sql.QueryContext(ctx, query, limit)
+	if err != nil {
+		return nil, fmt.Errorf("读取待评分队列失败: %w", err)
+	}
+	defer rows.Close()
+	return scanDomains(rows)
+}
+
+func (d *DB) QueueCounts(ctx context.Context) (scan, score int, err error) {
+	err = d.sql.QueryRowContext(ctx, `SELECT
+		COALESCE(SUM(CASE WHEN action='scan' THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN action='score' THEN 1 ELSE 0 END),0) FROM queue`).Scan(&scan, &score)
+	return
+}
+
+// DeferScoreQueue moves omitted items to the back of the scoring queue.
+func (d *DB) DeferScoreQueue(ctx context.Context, ids []int64) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	tx, err := d.sql.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	now := Now()
+	for _, id := range ids {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM queue WHERE domain_id=? AND action='score'`, id); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO queue(domain_id, action, created_at) VALUES(?, 'score', ?)`, id, now); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func prefixedDomainColumns(alias string) string {
+	return alias + `.id, ` + alias + `.domain, ` + alias + `.prefix, ` + alias + `.suffix, ` +
+		alias + `.label_len, ` + alias + `.letter_len, ` + alias + `.status, ` + alias + `.registrable, ` +
+		alias + `.check_message, ` + alias + `.last_error, ` + alias + `.check_attempts, ` +
+		alias + `.generated_at, ` + alias + `.checked_at, ` + alias + `.scored_at, ` +
+		alias + `.score, ` + alias + `.second_score, ` + alias + `.meaning, ` + alias + `.reason, ` +
+		alias + `.weakness, ` + alias + `.prompt_id, ` + alias + `.score_prompt_id, ` +
+		alias + `.score_stale, ` + alias + `.source, ` + alias + `.tokens`
+}

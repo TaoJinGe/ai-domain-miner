@@ -97,7 +97,7 @@ desktop.ini
 # ---------- 8. 本地构建产物 ----------
 node_modules/
 dist/
-build/
+bin/
 out/
 .next/
 .nuxt/
@@ -123,3 +123,4 @@ obj/
 # ---------- 10. Agent 本地状态 ----------
 .dsh/
 .claude/settings.local.json
+.task/

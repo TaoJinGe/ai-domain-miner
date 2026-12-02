@@ -1,0 +1,107 @@
+package ai
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"aidomainminer/internal/config"
+)
+
+func TestParseGeneratedLooseJSON(t *testing.T) {
+	content := "```json\n{\"domains\":[{\"domain\":\"Alpha.com\",\"meaning\":\"阿尔法\"},{\"name\":\"beta.com\"}]}\n```"
+	items, err := parseGenerated(content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 2 || items[0].Domain != "Alpha.com" || items[1].Domain != "beta.com" {
+		t.Fatalf("unexpected items: %#v", items)
+	}
+}
+
+func TestParseGeneratedArray(t *testing.T) {
+	items, err := parseGenerated(`["one.com","two.com"]`)
+	if err != nil || len(items) != 2 {
+		t.Fatalf("unexpected: %v %#v", err, items)
+	}
+}
+
+func TestParseScoresClamp(t *testing.T) {
+	content := `{"scores":[{"domain":"a.com","score":"12.34","meaning":"甲","reason":"好","weakness":"略长"},
+		{"domain":"b.com","score":-2},{"domain":"c.com","rating":"8.44"}]}`
+	items, err := parseScores(content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 3 {
+		t.Fatalf("unexpected items: %#v", items)
+	}
+	if items[0].Score != 10 || items[1].Score != 0 || items[2].Score != 8.4 {
+		t.Fatalf("scores not clamped: %#v", items)
+	}
+}
+
+func TestGenerateHTTP(t *testing.T) {
+	var auth string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth = r.Header.Get("Authorization")
+		if r.URL.Path != "/chat/completions" {
+			t.Errorf("unexpected path: %s", r.URL.Path)
+		}
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if body["model"] != "gen-model" {
+			t.Errorf("unexpected model: %v", body["model"])
+		}
+		resp := map[string]any{
+			"choices": []any{map[string]any{"message": map[string]any{"content": `{"domains":[{"domain":"acme.com","meaning":"顶点"}]}`}}},
+			"usage":   map[string]any{"prompt_tokens": 12, "completion_tokens": 7},
+		}
+		_ = json.NewEncoder(w).Encode(resp)
+	}))
+	defer server.Close()
+
+	cfg := config.Defaults().AI
+	cfg.BaseURL = server.URL
+	cfg.GenerateModel = "gen-model"
+	cfg.TimeoutSec = 5
+	client := NewClient(cfg, "secret-key")
+	defer client.Close()
+	items, usage, err := client.Generate(context.Background(), GenerateRequest{UserPrompt: "金融门户", Count: 5, Round: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || items[0].Domain != "acme.com" {
+		t.Fatalf("unexpected items: %#v", items)
+	}
+	if usage.Total() != 19 {
+		t.Fatalf("unexpected usage: %+v", usage)
+	}
+	if auth != "Bearer secret-key" {
+		t.Fatalf("unexpected auth header: %q", auth)
+	}
+}
+
+func TestGenerateHTTPAuthFatal(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"error":{"message":"Incorrect API key provided","type":"invalid_request_error"}}`))
+	}))
+	defer server.Close()
+	cfg := config.Defaults().AI
+	cfg.BaseURL = server.URL
+	cfg.TimeoutSec = 5
+	client := NewClient(cfg, "bad-key")
+	defer client.Close()
+	_, _, err := client.Generate(context.Background(), GenerateRequest{UserPrompt: "test", Count: 1})
+	if err == nil {
+		t.Fatal("expected error")
+	}
+	apiErr, ok := err.(*Error)
+	if !ok || !apiErr.Fatal || !strings.Contains(apiErr.Message, "认证失败") {
+		t.Fatalf("expected fatal auth error, got %#v", err)
+	}
+}

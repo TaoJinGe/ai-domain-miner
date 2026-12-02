@@ -1,0 +1,76 @@
+# FLOW_TREE —— 设置与凭据
+
+## FLOW_ID：SETTINGS_SAVE_001
+
+- 功能名称：打开并保存设置
+- 入口页面：主界面设置弹窗
+- 触发点：标题栏齿轮 → 修改 →「保存设置」
+- 前端文件：`frontend/src/components/SettingsDialog.vue`、`.../settings/*.vue`、`App.vue`
+- 前端函数或事件：`openSettings`、`save`、`Service.SaveSettings`
+- API/后端入口：Wails binding `Service.SaveSettings(SettingsInput)`
+- 后端核心文件：`internal/app/service.go`、`internal/config/store.go`、`internal/app/tray.go`
+- 数据影响：settings.json（非敏感设置）；系统凭据（仅当输入新密钥）
+- 状态变化：设置更新；AI/阿里云设置有变化且任务运行中 → 自动暂停
+- 关联功能：SETTINGS_TEST_AI_001、SETTINGS_TEST_ALIYUN_001、AUTOSTART_001、SETTINGS_PROMPT_AUTOSAVE_001
+- 风险等级：中（错误配置影响 API 调用）
+- 验证方式：修改主题/休眠/模型/限制后保存；重新打开保持；密钥不以明文出现在 settings.json
+
+## FLOW_ID：SETTINGS_TEST_AI_001
+
+- 功能名称：测试 AI 连接
+- 入口页面：设置 → AI 接口
+- 触发点：点击「测试连接」
+- 前端文件：`frontend/src/components/settings/AISettings.vue`、`SettingsDialog.vue`
+- 前端函数或事件：`testAI` → `Service.TestAI`
+- API/后端入口：Wails binding `Service.TestAI(SettingsInput)`
+- 后端核心文件：`internal/app/service.go`、`internal/ai/client.go`
+- 数据影响：不保存设置；可能产生极少量 Token
+- 状态变化：无任务状态变化
+- 关联功能：SETTINGS_SAVE_001
+- 风险等级：低
+- 验证方式：错误 Key 显示认证失败；mock server 返回 OK 时显示成功
+
+## FLOW_ID：SETTINGS_TEST_ALIYUN_001
+
+- 功能名称：测试阿里云连接
+- 入口页面：设置 → 阿里云 API
+- 触发点：点击「测试连接」
+- 前端文件：`frontend/src/components/settings/AliyunSettings.vue`
+- 前端函数或事件：`testAliyun` → `Service.TestAliyun`
+- API/后端入口：Wails binding `Service.TestAliyun(SettingsInput)`
+- 后端核心文件：`internal/app/service.go`、`internal/checker/aliyun.go`
+- 数据影响：不保存设置；调用 CheckDomain(example.com)
+- 状态变化：无
+- 关联功能：SETTINGS_SAVE_001、MINER_LOOP_001
+- 风险等级：低（真实查询会消耗额度）
+- 验证方式：缺 AK/Secret 提示；错误签名提示认证失败；成功返回（不评判 example.com 是否可注册）
+
+## FLOW_ID：SETTINGS_PROMPT_AUTOSAVE_001
+
+- 功能名称：提示词自动保存与版本激活
+- 入口页面：主界面提示词框
+- 触发点：输入后 550ms 防抖
+- 前端文件：`frontend/src/App.vue`、`PromptPanel.vue`
+- 前端函数或事件：`watch(prompt)` → `Service.SavePrompt`
+- API/后端入口：Wails binding `Service.SavePrompt(prompt)`
+- 后端核心文件：`internal/app/service.go`、`internal/store/prompts.go`、`internal/store/scores.go`、`internal/miner/engine_lifecycle.go`
+- 数据影响：settings.lastPrompt；编辑内容与激活版本不同时将所有评分标记 stale；Start 时写入 prompts 版本
+- 状态变化：评分 stale 标记；不启动任务
+- 关联功能：MINER_START_001、MINER_RESUME_001、MINER_LOOP_001
+- 风险等级：中（影响评分有效性）
+- 验证方式：修改提示词后旧评分显示「旧」；改回原提示词并开始/继续后恢复有效；历史版本可查
+
+## FLOW_ID：AUTOSTART_001
+
+- 功能名称：开机启动与静默启动配置
+- 入口页面：设置 → 常规
+- 触发点：勾选/取消「开机自动启动」「静默进入托盘」并保存
+- 前端文件：`frontend/src/components/settings/GeneralSettings.vue`
+- 前端函数或事件：`v-model` → `Service.SaveSettings`
+- API/后端入口：Wails binding `Service.SaveSettings`
+- 后端核心文件：`internal/app/service.go`、`internal/app/tray.go`、Wails AutostartManager
+- 数据影响：settings.json；Windows HKCU Run / macOS 登录项（由 Wails 实现）
+- 状态变化：启用时参数 `--silent`（若静默）；关闭时删除注册项
+- 关联功能：APP_SINGLE_INSTANCE_001、SETTINGS_SAVE_001
+- 风险等级：中（系统启动项）
+- 验证方式：启用后查 `HKCU\...\Run\AIDomainMiner` 含 `--silent`；关闭后删除；开机启动不自动开始挖掘

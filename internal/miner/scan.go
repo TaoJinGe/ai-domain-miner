@@ -1,0 +1,201 @@
+package miner
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sync"
+	"sync/atomic"
+
+	"aidomainminer/internal/checker"
+	"aidomainminer/internal/store"
+)
+
+type checkOutcome struct {
+	id     int64
+	domain string
+	result checker.Result
+}
+
+func (e *Engine) scanQueue(ctx context.Context) error {
+	providers, err := e.providersOrError()
+	if err != nil {
+		return err
+	}
+	settings := e.cfg.Get()
+	workers := settings.Aliyun.Concurrency
+	if workers < 1 {
+		workers = 1
+	}
+	if workers > 32 {
+		workers = 32
+	}
+	batchSize := workers * 2
+	if batchSize < 8 {
+		batchSize = 8
+	}
+	if batchSize > 64 {
+		batchSize = 64
+	}
+	limiter := newLimiter(settings.Aliyun.QPS)
+	for {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		items, err := e.db.PendingForScan(ctx, batchSize)
+		if err != nil {
+			return err
+		}
+		if len(items) == 0 {
+			return nil
+		}
+		e.mu.Lock()
+		e.setPhaseLocked(PhaseQuerying, fmt.Sprintf("正在查询域名注册状态（本批 %d 个）…", len(items)))
+		e.mu.Unlock()
+		e.publish()
+		outcomes := e.runCheckBatch(ctx, providers.Checker, items, workers, limiter)
+		if len(outcomes) == 0 {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			continue
+		}
+		fatalMessage, err := e.saveCheckOutcomes(outcomes)
+		if err != nil {
+			return err
+		}
+		if fatalMessage != "" {
+			e.Pause("阿里云认证、余额或权限异常，任务已暂停：" + fatalMessage)
+			return errors.New(fatalMessage)
+		}
+		e.mu.Lock()
+		limit := e.cfg.Get().Limits.ConsecutiveErrors
+		errorsNow := e.errors
+		e.mu.Unlock()
+		if limit > 0 && errorsNow >= limit {
+			e.Pause(fmt.Sprintf("连续查询错误达到 %d 次，任务已暂停", limit))
+			return errors.New("连续查询错误")
+		}
+	}
+}
+
+func (e *Engine) runCheckBatch(ctx context.Context, c checker.Checker, items []store.Domain, workers int, limiter *limiter) []checkOutcome {
+	jobs := int64(len(items))
+	var idx atomic.Int64
+	var abort atomic.Bool
+	results := make(chan checkOutcome, len(items))
+	var wg sync.WaitGroup
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for !abort.Load() {
+				n := idx.Add(1) - 1
+				if n >= jobs {
+					return
+				}
+				item := items[n]
+				if err := limiter.Wait(ctx); err != nil {
+					return
+				}
+				if ctx.Err() != nil {
+					return
+				}
+				res := c.Check(ctx, item.Domain)
+				if res.Canceled || ctx.Err() != nil {
+					return
+				}
+				if res.Fatal {
+					abort.Store(true)
+				}
+				select {
+				case results <- checkOutcome{id: item.ID, domain: item.Domain, result: res}:
+				case <-ctx.Done():
+					return
+				}
+				if res.Fatal {
+					return
+				}
+			}
+		}()
+	}
+	done := make(chan struct{})
+	go func() {
+		wg.Wait()
+		close(done)
+	}()
+	out := make([]checkOutcome, 0, len(items))
+	collecting := true
+	for collecting {
+		select {
+		case r := <-results:
+			out = append(out, r)
+		case <-done:
+			for {
+				select {
+				case r := <-results:
+					out = append(out, r)
+				default:
+					collecting = false
+				}
+				if !collecting {
+					break
+				}
+			}
+		case <-ctx.Done():
+			// Keep results that already completed; stop waiting for in-flight work.
+			collecting = false
+		}
+	}
+	return out
+}
+
+func (e *Engine) saveCheckOutcomes(outcomes []checkOutcome) (string, error) {
+	updates := make([]store.CheckUpdate, 0, len(outcomes))
+	fatalMessage := ""
+	for _, o := range outcomes {
+		if o.result.Canceled {
+			continue
+		}
+		status := o.result.Status
+		if status == "" {
+			status = checker.StatusUnknown
+		}
+		updates = append(updates, store.CheckUpdate{
+			ID: o.id,
+			Result: store.CheckResult{
+				Status: status, Registrable: o.result.Registrable,
+				Message: o.result.Message, Error: o.result.Error,
+			},
+		})
+		if o.result.Fatal && fatalMessage == "" {
+			fatalMessage = o.result.Error
+			if fatalMessage == "" {
+				fatalMessage = "阿里云接口拒绝了请求"
+			}
+		}
+	}
+	if len(updates) == 0 {
+		return fatalMessage, nil
+	}
+	if err := e.db.MarkCheckResults(context.Background(), updates); err != nil {
+		return fatalMessage, err
+	}
+	e.mu.Lock()
+	e.scanned += int64(len(updates))
+	for _, o := range outcomes {
+		if o.result.Canceled {
+			continue
+		}
+		if o.result.Error != "" {
+			e.errors++
+		} else {
+			e.errors = 0
+		}
+	}
+	e.lastMsg = fmt.Sprintf("本批完成 %d 个域名查询，错误计数 %d", len(updates), e.errors)
+	e.saveLocked()
+	e.mu.Unlock()
+	e.publish()
+	return fatalMessage, nil
+}

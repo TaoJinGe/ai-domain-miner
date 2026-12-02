@@ -1,0 +1,99 @@
+.pagination-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.pagination-bar .spacer {
+  flex: 1;
+}
+
+.pagination-bar .page-btn {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text-2);
+}
+
+.pagination-bar .page-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.statusbar {
+  height: var(--statusbar-h);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.statusbar img {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+}
+
+.status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.status-item .value {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.statusbar .spacer {
+  flex: 1;
+}
+
+.statusbar .status-running {
+  color: var(--green);
+}
+
+.statusbar .status-paused {
+  color: var(--amber);
+}
+
+.statusbar .status-error {
+  color: var(--red);
+}
+
+.statusbar .status-idle {
+  color: var(--muted);
+}
+
+@media (max-width: 980px) {
+  .stats-bar {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .prompt-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .prompt-actions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .stat-cell:nth-child(n + 6) {
+    display: none;
+  }
+}

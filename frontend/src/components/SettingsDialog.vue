@@ -1,0 +1,174 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { Service, type Bootstrap, type SettingsInput } from "../api";
+import BaseIcon from "./BaseIcon.vue";
+import AISettings from "./settings/AISettings.vue";
+import AliyunSettings from "./settings/AliyunSettings.vue";
+import DataSettings from "./settings/DataSettings.vue";
+import GeneralSettings from "./settings/GeneralSettings.vue";
+import GenerationSettings from "./settings/GenerationSettings.vue";
+import LimitsSettings from "./settings/LimitsSettings.vue";
+
+const props = defineProps<{
+  open: boolean;
+  bootstrap: Bootstrap | null;
+}>();
+const emit = defineEmits<{
+  close: [];
+  saved: [];
+  toast: [message: string, kind: "success" | "error" | "warning" | "info"];
+  restored: [];
+  "data-changed": [];
+}>();
+
+type Category = "general" | "aliyun" | "ai" | "generation" | "limits" | "data";
+const category = ref<Category>("general");
+const draft = ref<SettingsInput | null>(null);
+const saving = ref(false);
+const testingAI = ref(false);
+const testingAliyun = ref(false);
+
+const categories: { key: Category; label: string }[] = [
+  { key: "general", label: "常规" },
+  { key: "aliyun", label: "阿里云 API" },
+  { key: "ai", label: "AI 接口" },
+  { key: "generation", label: "生成规则" },
+  { key: "limits", label: "运行限制" },
+  { key: "data", label: "数据管理" },
+];
+
+watch(
+  () => props.open,
+  (open) => {
+    if (!open || !props.bootstrap) return;
+    draft.value = {
+      settings: JSON.parse(JSON.stringify(props.bootstrap.settings)),
+      aiApiKey: "",
+      aliyunAccessSecret: "",
+      clearAiKey: false,
+      clearAliyunSecret: false,
+    };
+    category.value = "general";
+  },
+  { immediate: true },
+);
+
+async function save() {
+  if (!draft.value) return;
+  saving.value = true;
+  try {
+    await Service.SaveSettings(draft.value);
+    emit("toast", "设置已保存", "success");
+    emit("saved");
+    emit("close");
+  } catch (error) {
+    emit("toast", errorText(error), "error");
+  } finally {
+    saving.value = false;
+  }
+}
+
+async function testAI() {
+  if (!draft.value) return;
+  testingAI.value = true;
+  try {
+    await Service.TestAI(draft.value);
+    emit("toast", "AI 连接成功", "success");
+  } catch (error) {
+    emit("toast", errorText(error), "error");
+  } finally {
+    testingAI.value = false;
+  }
+}
+
+async function testAliyun() {
+  if (!draft.value) return;
+  testingAliyun.value = true;
+  try {
+    await Service.TestAliyun(draft.value);
+    emit("toast", "阿里云连接成功", "success");
+  } catch (error) {
+    emit("toast", errorText(error), "error");
+  } finally {
+    testingAliyun.value = false;
+  }
+}
+
+function errorText(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+  return "操作失败";
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape" && props.open && !saving.value) emit("close");
+}
+
+onMounted(() => window.addEventListener("keydown", onKeydown));
+onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
+</script>
+
+<template>
+  <Teleport to="body">
+    <div v-if="open && draft" class="modal-mask" @mousedown.self="emit('close')">
+      <div class="settings-dialog" role="dialog" aria-modal="true">
+        <div class="dialog-head">
+          <BaseIcon name="settings" :size="17" />
+          <div>
+            <div class="title">设置</div>
+            <div class="sub">修改后点击保存；API 密钥仅保存在系统凭据管理器</div>
+          </div>
+          <div class="spacer"></div>
+          <button class="icon-btn" title="关闭" @click="emit('close')"><BaseIcon name="x" :size="17" /></button>
+        </div>
+        <div class="settings-body">
+          <nav class="settings-nav">
+            <button
+              v-for="item in categories"
+              :key="item.key"
+              class="nav-item"
+              :class="{ active: category === item.key }"
+              @click="category = item.key"
+            >
+              {{ item.label }}
+            </button>
+          </nav>
+          <div class="settings-content">
+            <GeneralSettings v-if="category === 'general'" v-model="draft" />
+            <AliyunSettings
+              v-else-if="category === 'aliyun'"
+              v-model="draft"
+              :secret-configured="bootstrap?.aliyunSecretConfigured ?? false"
+              :testing="testingAliyun"
+              @test="testAliyun"
+            />
+            <AISettings
+              v-else-if="category === 'ai'"
+              v-model="draft"
+              :key-configured="bootstrap?.aiKeyConfigured ?? false"
+              :testing="testingAI"
+              @test="testAI"
+            />
+            <GenerationSettings v-else-if="category === 'generation'" v-model="draft" />
+            <LimitsSettings v-else-if="category === 'limits'" v-model="draft" />
+            <DataSettings
+              v-else
+              :bootstrap="bootstrap"
+              @toast="(message, kind) => emit('toast', message, kind)"
+              @restored="emit('restored'); emit('close')"
+              @data-changed="emit('data-changed')"
+            />
+          </div>
+        </div>
+        <div class="dialog-foot">
+          <span class="hint">部分 API 设置变更会暂停当前任务，继续后使用新配置运行。</span>
+          <div class="spacer"></div>
+          <button class="btn" :disabled="saving" @click="emit('close')">取消</button>
+          <button class="btn primary" :disabled="saving" @click="save">
+            {{ saving ? "保存中…" : "保存设置" }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </Teleport>
+</template>

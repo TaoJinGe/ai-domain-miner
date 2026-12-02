@@ -1,0 +1,151 @@
+package miner
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"aidomainminer/internal/ai"
+)
+
+func (e *Engine) loop(ctx context.Context, runID uint64) {
+	for e.canRun(ctx) {
+		if !e.checkLimits(ctx) {
+			return
+		}
+		e.mu.Lock()
+		if e.runID != runID {
+			e.mu.Unlock()
+			return
+		}
+		e.setPhaseLocked(PhaseGenerating, "正在调用 AI 生成域名…")
+		e.mu.Unlock()
+		e.publish()
+		if err := e.generateRound(ctx); err != nil {
+			if ctx.Err() != nil {
+				return
+			}
+			if e.handleRoundError(ctx, err) {
+				return
+			}
+			continue
+		}
+		if !e.checkLimits(ctx) {
+			return
+		}
+		if err := e.scanQueue(ctx); err != nil {
+			if ctx.Err() != nil {
+				return
+			}
+			if e.handleRoundError(ctx, err) {
+				return
+			}
+		}
+		if !e.checkLimits(ctx) {
+			return
+		}
+		if err := e.scoreRound(ctx); err != nil {
+			if ctx.Err() != nil {
+				return
+			}
+			if e.handleRoundError(ctx, err) {
+				return
+			}
+		}
+		e.mu.Lock()
+		e.setPhaseLocked(PhaseWaiting, "等待进入下一轮…")
+		e.saveLocked()
+		e.mu.Unlock()
+		e.publish()
+		if !sleepContext(ctx, 800*time.Millisecond) {
+			return
+		}
+	}
+}
+
+func (e *Engine) handleRoundError(ctx context.Context, err error) bool {
+	var apiErr *ai.Error
+	fatal := errors.As(err, &apiErr) && apiErr.Fatal
+	e.mu.Lock()
+	e.errors++
+	e.lastErr = err.Error()
+	limit := e.cfg.Get().Limits.ConsecutiveErrors
+	shouldPause := fatal || (limit > 0 && e.errors >= limit)
+	if shouldPause {
+		e.saveLocked()
+	}
+	e.mu.Unlock()
+	e.publish()
+	if fatal {
+		e.Pause("AI 接口错误，任务已自动暂停：" + err.Error())
+		return true
+	}
+	if shouldPause {
+		e.Pause(fmt.Sprintf("连续错误达到 %d 次，任务已自动暂停：%s", limit, err.Error()))
+		return true
+	}
+	_ = sleepContext(ctx, 3*time.Second)
+	return false
+}
+
+func (e *Engine) checkLimits(ctx context.Context) bool {
+	if ctx.Err() != nil {
+		return false
+	}
+	e.mu.Lock()
+	settings := e.cfg.Get()
+	elapsed := e.elapsedBase
+	if !e.activeSince.IsZero() {
+		elapsed += int64(time.Since(e.activeSince).Seconds())
+	}
+	reason := ""
+	switch {
+	case settings.Limits.MaxScans > 0 && e.scanned >= int64(settings.Limits.MaxScans):
+		reason = fmt.Sprintf("已达到最大扫描数量 %d，任务自动暂停", settings.Limits.MaxScans)
+	case settings.Limits.MaxRuntimeMinutes > 0 && elapsed >= int64(settings.Limits.MaxRuntimeMinutes)*60:
+		reason = fmt.Sprintf("已达到最大运行时间 %d 分钟，任务自动暂停", settings.Limits.MaxRuntimeMinutes)
+	case settings.Limits.TargetHighScores > 0 && e.high >= int64(settings.Limits.TargetHighScores):
+		reason = fmt.Sprintf("已达到目标高分域名数量 %d，任务自动暂停", settings.Limits.TargetHighScores)
+	case settings.Limits.MaxTokens > 0 && e.tokens >= settings.Limits.MaxTokens:
+		reason = fmt.Sprintf("已达到 AI Token 预算 %d，任务自动暂停", settings.Limits.MaxTokens)
+	}
+	e.mu.Unlock()
+	if reason != "" {
+		e.Pause(reason)
+		return false
+	}
+	return true
+}
+
+func (e *Engine) setLastError(msg string) {
+	e.mu.Lock()
+	e.lastErr = msg
+	e.saveLocked()
+	e.mu.Unlock()
+	e.publish()
+}
+
+func sleepContext(ctx context.Context, d time.Duration) bool {
+	if d <= 0 {
+		return ctx.Err() == nil
+	}
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return true
+	}
+}
+
+func (e *Engine) providersOrError() (*Providers, error) {
+	e.mu.Lock()
+	p := e.providers
+	e.mu.Unlock()
+	if p == nil || p.AI == nil || p.Checker == nil {
+		return nil, errors.New("任务运行资源已释放，请重新开始或继续")
+	}
+	return p, nil
+}

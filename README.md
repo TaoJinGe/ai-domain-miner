@@ -1,71 +1,247 @@
-# ai-domain-miner
+# AI 域名挖掘器 / AI Domain Miner
 
-> AI 域名挖掘器 —— 智能域名生成、批量查询与自动评分工具。
+> 输入一段自然语言需求，持续生成域名、调用阿里云 CheckDomain 批量查询可注册状态，并用 AI 严格评分。
+> 本地 SQLite 永久去重，支持暂停/继续、托盘休眠、导入导出与完整备份恢复。
 
-[![Private](https://img.shields.io/badge/repository-private-red)](https://github.com/TaoJinGe/ai-domain-miner)
-![Status](https://img.shields.io/badge/status-initialized-blue)
+![主界面](docs/screenshot-main.png)
 
----
+## 功能概览
 
-## 项目状态
+- **自然语言挖掘**：AI 按业务定位、受众、行业词、缩写、品牌风格与硬性限制批量生成域名。
+- **Go 后端强校验**：小写化、空格清理、后缀规范化、IDN → Punycode、长度/字符限制、永久去重。
+- **阿里云 CheckDomain**：官方 Go SDK，Worker Pool、统一限流、网络重试与指数退避；区分可注册、已注册、保留、溢价、查询失败、未知。
+- **只评分可注册域名**：0–10 分、保留一位小数，返回中文含义、推荐理由、潜在缺点；可开启独立二次复核。
+- **持续自动循环**：生成 → 校验 → 查询 → 评分 → 下一轮。连续低命中时自动更换命名方向。
+- **大数据表格**：SQLite 分页、七类标签、排序、搜索、评分/长度/状态筛选、多选、批量复制/导出/重查/重评。
+- **运行限制**：最大扫描数、最大运行时间、目标高分数量、Token 预算、连续错误阈值，达到即自动暂停。
+- **本地优先**：无服务器、无登录、无 Electron。API Key 只存 Windows Credential Manager / macOS Keychain。
+- **托盘与休眠**：关闭/最小化行为可配置；休眠会暂停任务并销毁 WebView 窗口，只保留轻量托盘进程。
+- **数据安全**：SQLite WAL、事务写入、未完成队列恢复、ZIP 一致性快照备份、合并/覆盖恢复（覆盖前自动备份）。
+- **单实例 + 开机启动**：重复启动唤醒已有窗口；开机启动默认关闭，且不会自动开始消耗 API。
 
-**当前阶段：仓库初始化完成，尚未开始编码。**
+## 技术栈（版本固定）
 
-本仓库已从 [`TaoJinGe/ai-index-protocol-template`](https://github.com/TaoJinGe/ai-index-protocol-template)
-以 GitHub Template 方式生成独立仓库（非 Fork），保留了模板的通用开发规范与 AI 协作协议。
-软件功能需求文档将在后续单独提供，确认需求后再进入开发。
+| 层 | 技术 | 版本 |
+| --- | --- | --- |
+| 桌面框架 | Wails | `v3.0.0` |
+| 后端 | Go | `1.26.0`（开发机 1.26.4） |
+| 前端 | Vue 3 + TypeScript | `3.5.46` / `5.9.3` |
+| 构建 | Vite | `8.4.1` |
+| SQLite | `modernc.org/sqlite`（纯 Go） | `v1.53.0` |
+| 阿里云 SDK | `domain-20180129/v5` | `v5.0.1` |
+| 系统凭据 | `github.com/zalando/go-keyring` | `v0.2.6` |
+| 图标 | 原创 SVG + 导出 PNG/ICO/ICNS | `assets/logo.svg` |
 
-## 仓库结构
+Go 依赖锁定在 `go.mod`/`go.sum`；前端依赖锁定在 `frontend/package.json` 与 `package-lock.json`。
+
+## 项目结构
 
 ```text
 .
-├── AGENTS.md                       # 项目级触发器：强制读规则、缺索引先建、改完回写
-├── README.md                       # 本文件
-├── LICENSE                         # MIT
-├── .gitignore                      # 密钥 / 本地数据 / 日志 / 构建产物忽略规则
-├── .env.example                    # 环境变量示例（仅空值与占位符，禁止填真实密钥）
-└── docs/
-    ├── AI_SYSTEM_RULES.md          # 唯一规则文件（不可拆分）
-    ├── AI项目开发补充指南.md         # 项目级补充（可裁剪，路径不可改）
-    ├── root/                       # 一级目录索引 ROOT_MAP_*.md
-    ├── tree/                       # 二级文件索引 <path>.md
-    ├── flow-root/                  # 功能域总览 FLOW_ROOT_MAP_*.md
-    └── flow-tree/                  # 功能链路 FLOW_*.md
+├── main.go                    Wails 应用入口、单实例、资源嵌入
+├── internal/
+│   ├── app/                   控制器、绑定服务、窗口、托盘、事件合并
+│   ├── ai/                    OpenAI Compatible 客户端、提示词、JSON 解析
+│   ├── checker/               查询接口、阿里云 SDK 实现、显式模拟实现
+│   ├── miner/                 自动挖掘状态机、限流、Worker Pool、评分
+│   ├── store/                 SQLite 结构、分页查询、队列、恢复
+│   ├── backup/                ZIP 快照、校验、提取
+│   ├── exporter/              TXT / CSV 导入导出
+│   ├── config/                设置、路径、JSON 持久化
+│   ├── credentials/           Windows / macOS 系统凭据封装
+│   ├── domain/                域名规范化、IDN、格式校验
+│   └── assets/                构建用图标字节嵌入
+├── frontend/                  Vue 3 + TypeScript + Vite
+├── build/                     Wails 构建配置、图标、平台元数据
+├── assets/                    Logo 设计源文件与多尺寸 PNG
+├── tools/mock-ai-server.mjs   仅测试用的本地 OpenAI Compatible 模拟服务
+├── docs/                      README 截图、AI 索引协议文档
+├── Taskfile.yml               Wails 任务入口
+└── AGENTS.md                  后续 AI 开发必须遵守的技术与索引约束
 ```
 
-四个索引目录目前仅含 `.gitkeep` 占位，表示**尚未接入协议**。
-按 `AGENTS.md` 的自举规则，首次接入时只生成索引、不改业务代码，生成后向用户报告并确认。
+更细的文件/功能链路索引见 `docs/root/`、`docs/tree/`、`docs/flow-root/`、`docs/flow-tree/`。
 
-## 开发规范
+## Windows 开发与运行
 
-本仓库沿用模板的 AI 文件系统索引协议，开发前必读：
+### 前置条件
 
-1. [`docs/AI_SYSTEM_RULES.md`](docs/AI_SYSTEM_RULES.md) —— 唯一规则文件
-2. [`docs/AI项目开发补充指南.md`](docs/AI项目开发补充指南.md) —— 项目级补充约束
-3. 本次任务相关的 `docs/root/`、`docs/tree/`、`docs/flow-root/`、`docs/flow-tree/` 索引
+- Windows 10/11 + Microsoft Edge WebView2 Runtime（系统一般已安装）
+- Go **1.26+**
+- Node.js **24+** 与 npm
+- Wails 3 CLI：
 
-核心约束摘要：先读规则与索引再动手、单文件 ≤ 300 行、单文件单职责、
-索引必须来源于真实文件系统、改完必须回写索引。
+```powershell
+go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
+wails3 version
+```
 
-## 敏感信息规则（强制）
+本项目在 Windows 上使用 `CGO_ENABLED=0`，不要求安装 gcc。
 
-即使仓库为 **Private**，以下规则同样严格执行：
+### 安装依赖
 
-- 真实 API Key、Token、阿里云 AccessKey ID / Secret、AI 模型密钥**一律禁止**写入源码、
-  配置模板、README、测试用例、提交信息或任何受版本控制的文件。
-- 所有本地密钥只放在 `.env`（已被 `.gitignore` 忽略），示例配置只允许空值或占位符。
-- 本地 SQLite 数据库、用户历史数据、运行日志、数据备份、构建产物、`node_modules` 均不提交。
-- 提交前必须检查暂存区内容，确认不含敏感信息。
+```powershell
+cd frontend
+npm install
+cd ..
+go mod download
+```
 
-## 本地初始化
+### 开发模式
+
+```powershell
+wails3 dev
+```
+
+### 构建可执行文件
+
+```powershell
+wails3 build
+```
+
+产物：`bin\ai-domain-miner.exe`。构建会：
+
+1. 生成 TypeScript bindings；
+2. `vue-tsc --noEmit && vite build`；
+3. 从 `build/windows/icon.ico` 生成 `.syso`；
+4. 以 `-tags production` 编译并裁剪符号。
+
+### 打包安装程序
+
+```powershell
+wails3 package
+# 默认 per-user 安装（安装到当前用户目录，不要求管理员权限）
+# 如需全机安装（会请求管理员权限）：
+wails3 package INSTALL_SCOPE=machine
+```
+
+需要安装 NSIS（`makensis`）并加入 PATH。安装包图标、程序图标来自同一 Logo 源。
+
+## macOS 构建与打包
+
+macOS 端代码与 Windows 共用 Go/Vue 代码；但**本机 Windows 环境无法交叉编译 Wails/macOS**，以下步骤需在真实 macOS 上执行：
 
 ```bash
-git clone https://github.com/TaoJinGe/ai-domain-miner.git
-cd ai-domain-miner
-cp .env.example .env    # 填入本机真实配置，.env 不会入库
+xcode-select --install
+go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
+cd frontend && npm install && cd ..
+
+# 开发
+wails3 dev
+
+# 构建 .app（在 macOS 上原生编译）
+wails3 build
+
+# 打包 .app / DMG 等（按 build/darwin/Taskfile.yml）
+wails3 package
 ```
 
-依赖安装、启动方式等将在需求文档确认、技术选型定稿后补充。
+- 托盘使用 macOS 菜单栏 template icon（`internal/assets/logo-template-32.png`）。
+- 凭据使用 macOS Keychain。
+- 开机启动使用 Wails 3 的 macOS 登录项实现，不要求管理员权限。
+- **macOS 构建、托盘、Keychain、登录项与窗口行为尚未在真实 macOS 设备上实测**，代码已按跨平台 API 实现。
+
+## 配置与安全
+
+首次启动后，所有设置保存在：
+
+- Windows：`%APPDATA%\AIDomainMiner\settings.json`
+- macOS：`~/Library/Application Support/AIDomainMiner/settings.json`
+
+SQLite 默认位于同目录 `data/domains.db`，备份位于 `backups/`。
+
+**密钥处理**
+
+- AI API Key 与阿里云 AccessKey Secret 只写入系统凭据存储：
+  - Windows Credential Manager；
+  - macOS Keychain。
+- 密钥不会写入 `settings.json`、日志、ZIP 备份或前端代码。
+- 打开「设置 → AI 接口 / 阿里云 API」填写后点击保存；测试连接不会保存草稿。
+- 备份恢复时，密钥不会随备份迁移，仍使用当前机器的系统凭据。
+
+## 测试
+
+```powershell
+# Go
+go test ./internal/...
+go vet ./internal/... .
+
+# 前端
+cd frontend
+npm run typecheck
+npm run build
+```
+
+覆盖的核心测试：
+
+- 域名规范化、IDN/Punycode、长度/数字/连字符校验；
+- AI 输出容错解析、JSON 代码块、评分裁剪、认证失败分类；
+- SQLite 去重、分页、筛选、队列、提示词版本与旧评分标记；
+- 自动挖掘完整循环、扫描限制、暂停/继续/停止、重启持久化、手动重查/重评；
+- TXT/CSV 导入导出；
+- ZIP 备份 → 校验 → 合并恢复 / 覆盖恢复；
+- 系统凭据管理器封装（内存后端单元测试）。
+
+### 无真实密钥时的联调
+
+项目提供**明确标注的本地模拟服务**，仅用于测试，不代表真实 AI 或注册状态：
+
+```powershell
+node tools/mock-ai-server.mjs
+```
+
+在设置中：
+
+1. AI Base URL：`http://127.0.0.1:9292/v1`
+2. AI API Key：任意非空测试值（例如 `test-key`）
+3. 模型：`mock-model`
+4. 阿里云 API → 查询通道：`模拟查询（仅测试，不反映真实注册状态）`
+
+主界面会显示「模拟查询」徽标。切回阿里云模式并填写真实 AccessKey 后才会查询真实注册状态。
+
+## 验证记录
+
+| 项目 | 结果 |
+| --- | --- |
+| Windows 构建 | `wails3 build` 退出码 0；产物 `bin\ai-domain-miner.exe` |
+| 前后端联调 | 本地 mock AI + 明确标注模拟查询，完成生成→去重→查询→评分→表格展示 |
+| 暂停/继续/停止 | UI 与引擎状态一致；暂停后扫描数停止增长，继续后恢复 |
+| 历史持久化 | 停止/重启后统计与域名保留；从未自动开始 API 任务 |
+| 导入导出 | TXT/CSV 导入去重、CSV/TXT 导出测试通过 |
+| 完整备份/恢复 | ZIP 校验、合并恢复、覆盖恢复、覆盖前安全备份测试通过 |
+| 系统托盘/休眠 | 关闭隐藏到托盘；1 分钟后窗口销毁、WebView2 子进程为 0、再次启动恢复为暂停 |
+| 开机启动 | 测试启用后注册表项含 `--silent`；关闭后删除；默认关闭 |
+| 单实例 | 第二次启动退出，第一实例窗口被唤醒 |
+| 外部 API | 无真实密钥，未据此伪造真实注册状态；真实 Aliyun/AI 入口保留 |
+| macOS | 代码按跨平台 API 实现，未在 macOS 实机验证 |
+
+### 模拟联调说明
+
+`tools/mock-ai-server.mjs` 返回的域名、评分和“模拟查询”状态全部是假数据，仅用于验证流程。真实使用必须在设置中切换到 `阿里云 CheckDomain` 并配置有效 AccessKey。
+
+## 性能实测（Windows）
+
+测量环境：Windows 10 22H2 x64、1920×1080 @125%、Go 1.26.4、Wails 3.0.0。
+
+| 指标 | 实测值 | 说明 |
+| --- | --- | --- |
+| EXE 体积 | **21.2 MB**（21,175,808 字节） | 含前端资源、SQLite 驱动、图标；不含 WebView2 Runtime |
+| 主进程空闲内存 | **约 32 MB** WorkingSet | 只有 Go 主进程 |
+| 主界面总内存 | **约 338 MB** WorkingSet（主进程 + 6 个 WebView2 子进程） | 未达到 150 MB 目标；主要为 WebView2 多进程开销，未牺牲稳定性 |
+| 空闲 CPU | **约 0.3%**（10 秒采样） | WebView2 + 应用合计 |
+| 托盘休眠后主进程 | **约 31.5 MB** WorkingSet | 窗口与全部 WebView2 子进程已销毁，`MainWindowHandle=0` |
+| 休眠后 WebView2 子进程 | **0 个** | 不是“假托盘”：主进程与托盘仍在，UI 资源已释放 |
+
+> 体积、CPU 与休眠后内存达到目标；主界面总内存受 WebView2 进程模型影响，未达到 150MB 目标。
+> 项目优先保证数据完整性和长时间稳定性。
+
+## 重要说明
+
+- 只调用阿里云 **CheckDomain** 查询接口，绝不自动购买/注册域名。
+- AI 评分是主观品牌评价，**不代表真实市场价值、搜索量或商业成功概率**。
+- 模拟查询结果只用于流程验证，不能当作真实注册状态。
+- 已扫描域名默认不再自动查询；手动「重新查询」可刷新状态，旧评分可手动重新评分。
+- 提交代码前请确认未包含真实密钥、数据库、备份、日志或构建产物。
 
 ## License
 

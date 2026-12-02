@@ -1,0 +1,92 @@
+.prompt-panel {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.prompt-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.prompt-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 20px;
+}
+
+.prompt-head .label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.prompt-head .autosave {
+  font-size: 11px;
+  color: var(--muted);
+  transition: color 0.2s ease;
+}
+
+.prompt-head .autosave.saving {
+  color: var(--amber);
+}
+
+.prompt-head .autosave.saved {
+  color: var(--green);
+}
+
+.prompt-status {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 0;
+}
+
+.prompt-status .phase-text {
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prompt-textarea {
+  width: 100%;
+  min-height: 61px;
+  max-height: 140px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  padding: 8px 10px;
+  line-height: 1.55;
+  outline: none;
+  color: var(--text);
+}
+
+.prompt-textarea:focus {
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 13%, transparent);
+}
+
+.prompt-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 96px);
+  gap: 6px;
+  align-content: center;
+}
+
+.prompt-actions .btn {
+  min-height: 32px;
+}

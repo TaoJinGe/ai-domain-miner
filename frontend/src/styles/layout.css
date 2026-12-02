@@ -1,0 +1,265 @@
+.app-shell {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.titlebar {
+  height: var(--titlebar-h);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 0 0 11px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  --wails-draggable: drag;
+}
+
+.titlebar.mac {
+  padding-left: 82px;
+}
+
+.titlebar .brand-logo {
+  width: 23px;
+  height: 23px;
+  border-radius: 6px;
+  flex: none;
+  pointer-events: none;
+}
+
+.titlebar .brand-name {
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+.titlebar .brand-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-left: 2px;
+}
+
+.titlebar-spacer {
+  flex: 1;
+}
+
+.titlebar .action,
+.titlebar .win-control {
+  --wails-draggable: no-drag;
+}
+
+.window-controls {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  margin-left: 4px;
+}
+
+.win-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 100%;
+  color: var(--text-2);
+}
+
+.win-control:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.win-control.close:hover {
+  background: #d64545;
+  color: #fff;
+}
+
+.main-area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 8px;
+}
+
+.stats-bar {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.stat-cell {
+  background: var(--surface);
+  min-width: 0;
+  padding: 6px 9px 7px;
+}
+
+.stat-cell .stat-value {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stat-cell .stat-label {
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stat-cell.highlight .stat-value {
+  color: var(--green);
+}
+
+.results-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.results-tabs {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  min-height: 37px;
+}
+
+.result-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 9px;
+  border-bottom: 2px solid transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.result-tab:hover {
+  color: var(--text);
+}
+
+.result-tab.active {
+  color: var(--accent-text);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+.result-tab .count {
+  font-size: 10px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabs-spacer {
+  flex: 1;
+}
+
+.filter-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.filter-bar .search-box {
+  position: relative;
+  flex: 0 1 220px;
+  min-width: 140px;
+}
+
+.filter-bar .search-box input {
+  padding-left: 27px;
+  min-height: 28px;
+  background: var(--surface);
+}
+
+.filter-bar .search-icon {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+  display: flex;
+}
+
+.filter-bar .select,
+.filter-bar .input {
+  min-height: 28px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  font-size: 12px;
+}
+
+.filter-bar .tiny-input {
+  width: 62px;
+}
+
+.filter-label {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.filter-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--border);
+  margin: 0 2px;
+}
+
+.batch-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  background: var(--accent-weak);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border));
+  color: var(--accent-text);
+  font-size: 12px;
+}
+
+.batch-bar .btn {
+  min-height: 25px;
+  background: var(--surface);
+  border-color: color-mix(in srgb, var(--accent) 25%, var(--border));
+}
+
+.table-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  position: relative;
+}

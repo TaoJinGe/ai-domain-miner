@@ -1,0 +1,278 @@
+.domain-table {
+  width: 100%;
+  min-width: 1104px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 12px;
+}
+
+.domain-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
+.domain-table th {
+  background: var(--table-head);
+  color: var(--text-2);
+  font-weight: 600;
+  text-align: left;
+  height: 33px;
+  padding: 0 7px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.domain-table th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.domain-table th.sortable:hover {
+  color: var(--text);
+}
+
+.domain-table th .sort-ind {
+  display: inline-flex;
+  margin-left: 3px;
+  color: var(--accent);
+  font-size: 10px;
+}
+
+.domain-table td {
+  height: 35px;
+  padding: 0 7px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.domain-table tbody tr {
+  background: var(--surface);
+}
+
+.domain-table tbody tr:hover td {
+  background: var(--row-hover);
+}
+
+.domain-table tbody tr.selected td {
+  background: var(--row-selected);
+}
+
+.domain-table .col-check {
+  width: 34px;
+  text-align: center;
+}
+
+.domain-table .col-domain {
+  width: 170px;
+}
+
+.domain-table .col-score {
+  width: 80px;
+}
+
+.domain-table .col-len {
+  width: 56px;
+  text-align: center;
+}
+
+.domain-table .col-status {
+  width: 82px;
+}
+
+.domain-table .col-meaning {
+  width: 122px;
+}
+
+.domain-table .col-reason {
+  width: 176px;
+}
+
+.domain-table .col-weak {
+  width: 128px;
+}
+
+.domain-table .col-time {
+  width: 108px;
+}
+
+.domain-table .col-action {
+  width: 40px;
+  text-align: center;
+}
+
+.domain-name {
+  color: var(--text);
+  font-weight: 600;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: -0.1px;
+  cursor: default;
+}
+
+.domain-name:hover {
+  color: var(--accent);
+}
+
+.score-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-value {
+  font-weight: 650;
+  color: var(--text);
+}
+
+.score-value.high {
+  color: var(--green);
+}
+
+.score-value.mid {
+  color: var(--amber);
+}
+
+.score-value.low {
+  color: var(--muted);
+}
+
+.score-none {
+  color: var(--muted);
+}
+
+.score-stale {
+  font-size: 10px;
+  color: var(--amber);
+}
+
+.second-score {
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+.checkbox {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--accent);
+  margin: 0;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.row-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  color: var(--muted);
+}
+
+.row-action:hover {
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+
+.cell-clip {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.empty-state .empty-icon {
+  color: var(--border-strong);
+}
+
+.empty-state .empty-title {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.empty-state .empty-desc {
+  font-size: 11.5px;
+}
+
+.table-loading {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-pop);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.status-pill.pending {
+  background: var(--surface-3);
+  color: var(--muted);
+}
+
+.status-pill.available {
+  background: var(--green-weak);
+  color: var(--green);
+}
+
+.status-pill.premium {
+  background: var(--purple-weak);
+  color: var(--purple);
+}
+
+.status-pill.registered {
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+
+.status-pill.reserved {
+  background: var(--amber-weak);
+  color: var(--amber);
+}
+
+.status-pill.failed {
+  background: var(--red-weak);
+  color: var(--red);
+}
+
+.status-pill.unknown {
+  background: var(--amber-weak);
+  color: var(--amber);
+}
