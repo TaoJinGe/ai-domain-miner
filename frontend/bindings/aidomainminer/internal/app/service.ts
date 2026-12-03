@@ -58,6 +58,14 @@ export function ExportDomains(req: $models.ExportRequest): $CancellablePromise<$
     return $Call.ByID(2995459746, req);
 }
 
+/**
+ * ExportLogs writes a ZIP with the rolling app log and a redacted diagnostic
+ * summary. It never includes API keys, Aliyun secrets or the prompt text.
+ */
+export function ExportLogs(): $CancellablePromise<string> {
+    return $Call.ByID(1388967346);
+}
+
 export function GetBootstrap(): $CancellablePromise<$models.Bootstrap> {
     return $Call.ByID(1308437377);
 }

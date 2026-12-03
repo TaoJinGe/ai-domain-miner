@@ -15,6 +15,7 @@ import (
 	"aidomainminer/internal/checker"
 	"aidomainminer/internal/config"
 	"aidomainminer/internal/credentials"
+	"aidomainminer/internal/logging"
 	"aidomainminer/internal/miner"
 	"aidomainminer/internal/store"
 	"aidomainminer/internal/update"
@@ -188,18 +189,22 @@ func (s *Service) StartMining(prompt string) error {
 	if len(prompt) > 20000 {
 		return errors.New("提示词过长（最多 20000 字符）")
 	}
+	logging.Infof("mining start prompt_len=%d", len(prompt))
 	return s.controller.Engine.Start(prompt)
 }
 
 func (s *Service) PauseMining() {
+	logging.Infof("mining pause requested")
 	s.controller.Engine.Pause("已手动暂停")
 }
 
 func (s *Service) ResumeMining() error {
+	logging.Infof("mining resume requested")
 	return s.controller.Engine.Resume()
 }
 
 func (s *Service) StopMining() {
+	logging.Infof("mining stop requested")
 	s.controller.Engine.Stop()
 }
 

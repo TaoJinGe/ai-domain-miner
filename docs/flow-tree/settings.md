@@ -90,6 +90,21 @@
 - 风险等级：低（固定官方域名，不接受前端传入任意 URL）
 - 验证方式：点击两个按钮分别打开阿里云 AccessKey 管理页和 CheckDomain 文档；无网络/浏览器异常时显示错误提示
 
+## FLOW_ID：SETTINGS_LOG_EXPORT_001
+
+- 功能名称：导出诊断日志
+- 入口页面：设置 → 数据管理
+- 触发点：点击「导出日志」并选择保存路径
+- 前端文件：`frontend/src/components/settings/DataSettings.vue`
+- 前端函数或事件：`exportLogs` → `Service.ExportLogs`
+- API/后端入口：Wails binding `Service.ExportLogs()`
+- 后端核心文件：`internal/app/service_logs.go`、`internal/logging/logger.go`
+- 数据影响：不保存设置；写出用户选择的 ZIP，包含滚动日志和 diagnostics.txt
+- 状态变化：无任务状态变化
+- 关联功能：SETTINGS_TEST_AI_001、SETTINGS_SAVE_001
+- 风险等级：低；日志脱敏，禁止包含 API Key、阿里云 Secret、提示词全文或数据库内容
+- 验证方式：导出 ZIP 可解压；包含 app.log 与 diagnostics.txt；日志含 AI 请求开始/结束/错误、模型与耗时；不出现 Key
+
 ## FLOW_ID：AUTOSTART_001
 
 - 功能名称：开机启动与静默启动配置

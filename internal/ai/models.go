@@ -7,6 +7,9 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
+
+	"aidomainminer/internal/logging"
 )
 
 type modelsResponse struct {
@@ -21,6 +24,8 @@ func (c *Client) ListModels(ctx context.Context) ([]string, error) {
 	if strings.TrimSpace(c.apiKey) == "" {
 		return nil, newError(401, "missing_key", "尚未配置 AI API Key，请在设置中填写")
 	}
+	logging.Infof("ai.models start base_url=%s", c.cfg.BaseURL)
+	started := time.Now()
 	endpoint := strings.TrimRight(c.cfg.BaseURL, "/") + "/models"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
@@ -59,5 +64,6 @@ func (c *Client) ListModels(ctx context.Context) ([]string, error) {
 	if len(models) == 0 {
 		return nil, newError(resp.StatusCode, "empty_models", "服务商未返回可用模型")
 	}
+	logging.Infof("ai.models done count=%d elapsed=%s", len(models), time.Since(started))
 	return models, nil
 }

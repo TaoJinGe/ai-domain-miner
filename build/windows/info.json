@@ -1,6 +1,6 @@
 {
 	"fixed": {
-		"file_version": "1.0.10"
+		"file_version": "1.0.11"
 	},
 	"info": {
 		"0000": {
@@ -9,7 +9,7 @@
 			"FileDescription": "AI 域名挖掘器",
 			"LegalCopyright": "Copyright (c) 2026 AI Domain Miner",
 			"ProductName": "AI 域名挖掘器",
-			"ProductVersion": "1.0.10"
+			"ProductVersion": "1.0.11"
 		}
 	}
 }

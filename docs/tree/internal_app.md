@@ -11,6 +11,7 @@
 | `service_links.go` | 固定阿里云 AccessKey / CheckDomain 文档 URL，调用系统浏览器 | SETTINGS_ALIYUN_HELP_001 |
 | `service_data.go` | 域名分页、手动重查/重评、TXT/CSV 导入导出、清空历史 | DOMAIN_LIST_001、DATA_IMPORT_001、DATA_EXPORT_001、MINER_MANUAL_REQUERY_001、MINER_MANUAL_RESCORE_001 |
 | `service_backup.go` | 完整备份、选择备份、合并/覆盖恢复、恢复前安全备份 | DATA_BACKUP_001、DATA_RESTORE_001 |
+| `service_logs.go` | 导出诊断日志 ZIP：滚动日志、版本、引擎状态与脱敏配置摘要 | SETTINGS_LOG_EXPORT_001 |
 | `dto.go` | 前后端 DTO：设置输入、Bootstrap（含 update 状态）、导出/导入结果 | 绑定契约 |
 | `events.go` | Go→前端事件合并，限制统计查询频率；Toast 事件 | 实时 UI 更新 |
 | `providers.go` | 读取设置与系统凭据，构建 AI Client 与 Checker | 运行准备；禁止在此打印密钥 |

@@ -7,11 +7,14 @@ import (
 	"time"
 
 	"aidomainminer/internal/ai"
+	"aidomainminer/internal/logging"
 )
 
 func (e *Engine) loop(ctx context.Context, runID uint64) {
+	logging.Infof("miner loop started run=%d", runID)
 	for e.canRun(ctx) {
 		if !e.checkLimits(ctx) {
+			logging.Infof("miner loop stopped by limits run=%d", runID)
 			return
 		}
 		e.mu.Lock()
@@ -22,10 +25,13 @@ func (e *Engine) loop(ctx context.Context, runID uint64) {
 		e.setPhaseLocked(PhaseGenerating, "正在调用 AI 生成域名…")
 		e.mu.Unlock()
 		e.publish()
+		logging.Infof("miner phase=generating run=%d", runID)
 		if err := e.generateRound(ctx); err != nil {
 			if ctx.Err() != nil {
+				logging.Infof("miner generate canceled run=%d", runID)
 				return
 			}
+			logging.Errorf("miner generate error run=%d err=%v", runID, err)
 			if e.handleRoundError(ctx, err) {
 				return
 			}

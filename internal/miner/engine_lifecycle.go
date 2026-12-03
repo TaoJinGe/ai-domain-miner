@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"aidomainminer/internal/config"
+	"aidomainminer/internal/logging"
 	"aidomainminer/internal/store"
 )
 
@@ -90,6 +91,7 @@ func (e *Engine) start(prompt string, reset bool) error {
 	if prompt == "" {
 		return errors.New("请输入提示词后再开始挖掘")
 	}
+	logging.Infof("engine start prompt_len=%d reset=%v", len(prompt), reset)
 	e.mu.Lock()
 	if e.status == StatusRunning {
 		e.mu.Unlock()
@@ -139,6 +141,8 @@ func (e *Engine) start(prompt string, reset bool) error {
 	e.cancel = cancel
 	e.saveLocked()
 	e.mu.Unlock()
+	logging.Infof("engine running provider=%s model=%s generate_model=%s", providers.Checker.Mode(),
+		e.cfg.Get().AI.Model, e.cfg.Get().AI.GenerateModelName())
 	e.publish()
 	if old != nil && old.AI != nil {
 		old.AI.Close()

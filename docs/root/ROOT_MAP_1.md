@@ -30,12 +30,19 @@
 | `/internal/app/service_links.go` | 固定官方 URL 的阿里云 AccessKey / CheckDomain 文档打开入口 | 阿里云帮助（FLOW_ID：SETTINGS_ALIYUN_HELP_001） |
 | `/internal/app/service_data.go` | 域名分页、导入导出、手动重查/重评、清理数据 | 结果表格与数据导入导出（FLOW_ID：DOMAIN_LIST_001、DATA_IMPORT_001、DATA_EXPORT_001） |
 | `/internal/app/service_backup.go` | 完整备份/恢复的 UI 服务入口 | 备份恢复（FLOW_ID：DATA_BACKUP_001、DATA_RESTORE_001） |
+| `/internal/app/service_logs.go` | 导出诊断日志 ZIP（滚动日志、引擎状态、脱敏配置） | 日志导出（FLOW_ID：SETTINGS_LOG_EXPORT_001） |
 | `/internal/app/dto.go` | 前端绑定 DTO：Bootstrap/SettingsInput/导入导出结果 | 前后端契约 |
 | `/internal/app/events.go` | Go→前端事件合并（miner:update/toast），限制统计查询频率 | 实时 UI 更新 |
 | `/internal/app/providers.go` | 用当前设置和系统凭据构建 AI/查询 Provider | 运行配置、凭据读取 |
 | `/internal/app/window.go` | 主窗口选项、关闭 Hook、最小化行为、屏幕尺寸约束 | 窗口行为（FLOW_ID：WINDOW_MINIMIZE_001） |
 | `/internal/app/tray.go` | 系统托盘菜单、托盘启动/暂停、开机启动应用 | 托盘与开机启动（FLOW_ID：TRAY_SHOW_001、AUTOSTART_001） |
 | `/internal/app/service_backup_test.go` | 备份恢复服务集成测试 | 测试 |
+
+## internal/logging
+
+| 路径 | 说明 | 影响 |
+| --- | --- | --- |
+| `/internal/logging/logger.go` | 滚动 app.log、脱敏、诊断日志 ZIP 打包 | 运行诊断（FLOW_ID：SETTINGS_LOG_EXPORT_001）；禁止写入密钥或提示词全文 |
 
 ## internal/miner
 

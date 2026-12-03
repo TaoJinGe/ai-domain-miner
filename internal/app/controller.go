@@ -13,6 +13,7 @@ import (
 
 	"aidomainminer/internal/config"
 	"aidomainminer/internal/credentials"
+	"aidomainminer/internal/logging"
 	"aidomainminer/internal/miner"
 	"aidomainminer/internal/store"
 	"aidomainminer/internal/update"
@@ -49,8 +50,11 @@ func NewController(version string) (*Controller, error) {
 	if err != nil {
 		return nil, err
 	}
+	_ = logging.Init(paths.LogDir)
+	logging.Infof("app controller init version=%s", version)
 	cfgStore, err := config.NewStore(paths)
 	if err != nil {
+		logging.Errorf("load settings failed: %v", err)
 		return nil, err
 	}
 	settings := cfgStore.Get()
@@ -259,6 +263,8 @@ func (c *Controller) Cleanup() {
 		if err := c.DB.Close(); err != nil {
 			fmt.Fprintln(os.Stderr, "close database:", err)
 		}
+		logging.Infof("app cleanup complete")
+		logging.Close()
 	})
 }
 

@@ -8,6 +8,7 @@ import (
 	"aidomainminer/internal/ai"
 	"aidomainminer/internal/config"
 	"aidomainminer/internal/domain"
+	"aidomainminer/internal/logging"
 	"aidomainminer/internal/store"
 )
 
@@ -38,6 +39,8 @@ func (e *Engine) generateRound(ctx context.Context) error {
 		Existing:     recent,
 		StyleHint:    hint,
 	}
+	logging.Infof("miner generate request round=%d model=%s count=%d prompt_len=%d", round,
+		settings.AI.GenerateModelName(), req.Count, len(req.UserPrompt))
 	var candidates []ai.DomainCandidate
 	var lastErr error
 	for attempt := 0; attempt < 2; attempt++ {
@@ -58,10 +61,12 @@ func (e *Engine) generateRound(ctx context.Context) error {
 		break
 	}
 	if lastErr != nil {
+		logging.Errorf("miner generate failed round=%d err=%v", round, lastErr)
 		return lastErr
 	}
 	inputs := e.normalizeCandidates(candidates, settings.AI)
 	if len(inputs) == 0 {
+		logging.Warnf("miner generate empty round=%d candidates=%d", round, len(candidates))
 		e.mu.Lock()
 		e.lowStreak++
 		e.saveLocked()
@@ -85,6 +90,8 @@ func (e *Engine) generateRound(ctx context.Context) error {
 	}
 	e.lastMsg = fmt.Sprintf("本轮生成 %d 个域名，新增 %d 个，去重 %d 个，格式过滤 %d 个",
 		len(candidates), result.Inserted, result.Duplicates, len(candidates)-len(inputs))
+	logging.Infof("miner generate done round=%d candidates=%d inserted=%d duplicates=%d filtered=%d",
+		round, len(candidates), result.Inserted, result.Duplicates, len(candidates)-len(inputs))
 	e.saveLocked()
 	e.mu.Unlock()
 	e.publish()
