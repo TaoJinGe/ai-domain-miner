@@ -38,6 +38,38 @@ func (s *Service) RescoreDomains(ids []int64) error {
 	return s.controller.Engine.Rescore(context.Background(), ids)
 }
 
+// RescoreAllAvailable scores every registrable domain that does not have a
+// score yet. It never sends non-registrable domains to the AI.
+func (s *Service) RescoreAllAvailable() (int, error) {
+	ids, err := s.controller.DB.IDsForScoring(context.Background(), 200)
+	if err != nil {
+		return 0, err
+	}
+	if len(ids) == 0 {
+		return 0, errors.New("当前没有待评分的可注册域名")
+	}
+	if err := s.controller.Engine.Rescore(context.Background(), ids); err != nil {
+		return 0, err
+	}
+	return len(ids), nil
+}
+
+// RequeryAllDomains requeues every stored domain for an explicit duplicate
+// detection. The normal "start detection" action only scans pending domains.
+func (s *Service) RequeryAllDomains() (int, error) {
+	ids, err := s.controller.DB.AllIDs(context.Background(), 500)
+	if err != nil {
+		return 0, err
+	}
+	if len(ids) == 0 {
+		return 0, errors.New("当前没有可重复检测的域名")
+	}
+	if err := s.controller.Engine.Requery(context.Background(), ids); err != nil {
+		return 0, err
+	}
+	return len(ids), nil
+}
+
 func (s *Service) ExportDomains(req ExportRequest) (ExportResult, error) {
 	c := s.controller
 	var rows []store.Domain

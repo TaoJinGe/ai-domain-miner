@@ -191,6 +191,43 @@ func buildOrder(q DomainQuery) string {
 	return col + " " + dir + ", id " + dir
 }
 
+func (d *DB) IDsForScoring(ctx context.Context, limit int) ([]int64, error) {
+	if limit <= 0 || limit > 500 {
+		limit = 200
+	}
+	rows, err := d.sql.QueryContext(ctx, `SELECT id FROM domains
+		WHERE registrable = 1 AND score IS NULL ORDER BY generated_at DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanIDs(rows)
+}
+
+func (d *DB) AllIDs(ctx context.Context, limit int) ([]int64, error) {
+	if limit <= 0 || limit > 1000 {
+		limit = 500
+	}
+	rows, err := d.sql.QueryContext(ctx, `SELECT id FROM domains ORDER BY generated_at DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanIDs(rows)
+}
+
+func scanIDs(rows *sql.Rows) ([]int64, error) {
+	out := make([]int64, 0)
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
 func escapeLike(s string) string {
 	s = strings.ReplaceAll(s, `\`, `\\`)
 	s = strings.ReplaceAll(s, `%`, `\%`)

@@ -138,8 +138,24 @@ export function RefreshData(): $CancellablePromise<void> {
     return $Call.ByID(2728396758);
 }
 
+/**
+ * RequeryAllDomains requeues every stored domain for an explicit duplicate
+ * detection. The normal "start detection" action only scans pending domains.
+ */
+export function RequeryAllDomains(): $CancellablePromise<number> {
+    return $Call.ByID(4269079630);
+}
+
 export function RequeryDomains(ids: number[] | null): $CancellablePromise<void> {
     return $Call.ByID(3003559827, ids);
+}
+
+/**
+ * RescoreAllAvailable scores every registrable domain that does not have a
+ * score yet. It never sends non-registrable domains to the AI.
+ */
+export function RescoreAllAvailable(): $CancellablePromise<number> {
+    return $Call.ByID(15794018);
 }
 
 export function RescoreDomains(ids: number[] | null): $CancellablePromise<void> {
