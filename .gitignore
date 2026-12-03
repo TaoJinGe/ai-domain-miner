@@ -13,7 +13,7 @@
 secrets/
 .secrets
 .secrets.*
-credentials/
+/credentials/
 credentials.json
 config/secrets.*
 config.local.*
@@ -63,8 +63,8 @@ user_data/
 userdata/
 history/
 exports/
-backups/
-backup/
+/backups/
+/backup/
 *.bak
 *.backup
 *.dump
