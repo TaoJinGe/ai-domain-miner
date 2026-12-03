@@ -154,6 +154,7 @@ func (e *Engine) runCheckBatch(ctx context.Context, c checker.Checker, items []s
 func (e *Engine) saveCheckOutcomes(outcomes []checkOutcome) (string, error) {
 	updates := make([]store.CheckUpdate, 0, len(outcomes))
 	fatalMessage := ""
+	counts := map[string]int{}
 	for _, o := range outcomes {
 		if o.result.Canceled {
 			continue
@@ -162,6 +163,7 @@ func (e *Engine) saveCheckOutcomes(outcomes []checkOutcome) (string, error) {
 		if status == "" {
 			status = checker.StatusUnknown
 		}
+		counts[status]++
 		updates = append(updates, store.CheckUpdate{
 			ID: o.id,
 			Result: store.CheckResult{
@@ -195,7 +197,13 @@ func (e *Engine) saveCheckOutcomes(outcomes []checkOutcome) (string, error) {
 			e.errors = 0
 		}
 	}
-	e.lastMsg = fmt.Sprintf("本批完成 %d 个域名查询，错误计数 %d", len(updates), e.errors)
+	e.lastMsg = fmt.Sprintf("本批完成 %d 个：可注册 %d、不可注册 %d、保留 %d、失败 %d、未知 %d",
+		len(updates), counts[checker.StatusAvailable], counts[checker.StatusRegistered],
+		counts[checker.StatusReserved], counts[checker.StatusFailed], counts[checker.StatusUnknown])
+	logging.Infof("checker batch done total=%d available=%d registered=%d reserved=%d premium=%d failed=%d unknown=%d",
+		len(updates), counts[checker.StatusAvailable], counts[checker.StatusRegistered],
+		counts[checker.StatusReserved], counts[checker.StatusPremium],
+		counts[checker.StatusFailed], counts[checker.StatusUnknown])
 	e.saveLocked()
 	e.mu.Unlock()
 	e.publish()
