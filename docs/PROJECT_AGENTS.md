@@ -75,9 +75,9 @@ wails3 build
 wails3 package
 
 # 正式发布：同步版本，推送 v* 标签，Actions 构建并发布到公开 release 仓库
-go run ./tools/setversion 1.0.2
-git tag -a v1.0.2 -m "AI Domain Miner v1.0.2"
-git push origin v1.0.2
+go run ./tools/setversion 1.0.3
+git tag -a v1.0.3 -m "AI Domain Miner v1.0.3"
+git push origin v1.0.3
 ```
 
 Windows 使用 `CGO_ENABLED=0`，不要求 gcc。macOS/Linux 由 GitHub Actions 原生构建；

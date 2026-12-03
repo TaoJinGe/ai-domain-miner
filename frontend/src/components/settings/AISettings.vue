@@ -1,6 +1,53 @@
 <script setup lang="ts">
+import { computed, ref, watch } from "vue";
 import type { SettingsInput } from "../../api";
 import BaseIcon from "../BaseIcon.vue";
+
+interface ProviderPreset {
+  id: string;
+  label: string;
+  baseUrl: string;
+  models: string[];
+}
+
+const presets: ProviderPreset[] = [
+  {
+    id: "minimax",
+    label: "MiniMax",
+    baseUrl: "https://api.minimaxi.com/v1",
+    models: ["MiniMax-M2.7"],
+  },
+  {
+    id: "openai",
+    label: "OpenAI",
+    baseUrl: "https://api.openai.com/v1",
+    models: ["gpt-4o-mini", "gpt-4o"],
+  },
+  {
+    id: "deepseek",
+    label: "DeepSeek",
+    baseUrl: "https://api.deepseek.com/v1",
+    models: ["deepseek-chat", "deepseek-reasoner"],
+  },
+  {
+    id: "qwen",
+    label: "通义千问（Qwen）",
+    baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    models: ["qwen-plus", "qwen-max", "qwen-turbo"],
+  },
+  {
+    id: "moonshot",
+    label: "Moonshot（Kimi）",
+    baseUrl: "https://api.moonshot.cn/v1",
+    models: ["moonshot-v1-8k", "moonshot-v1-32k"],
+  },
+  {
+    id: "custom",
+    label: "自定义 OpenAI 兼容",
+    baseUrl: "",
+    models: [],
+  },
+];
 
 const input = defineModel<SettingsInput>({ required: true });
 defineProps<{
@@ -8,6 +55,43 @@ defineProps<{
   testing: boolean;
 }>();
 const emit = defineEmits<{ test: [] }>();
+
+const selectedProvider = ref(detectProvider(input.value.settings.ai.baseUrl));
+const modelOptions = computed(() => {
+  return presets.find((preset) => preset.id === selectedProvider.value)?.models ?? [];
+});
+
+function normalizeBaseURL(value: string): string {
+  return value.trim().replace(/\/+$/, "").toLowerCase();
+}
+
+function detectProvider(baseUrl: string): string {
+  const normalized = normalizeBaseURL(baseUrl);
+  if (!normalized) return "custom";
+  const matched = presets.find((preset) => {
+    if (!preset.baseUrl) return false;
+    const presetURL = normalizeBaseURL(preset.baseUrl);
+    return normalized === presetURL || normalized.startsWith(`${presetURL}/`);
+  });
+  return matched?.id ?? "custom";
+}
+
+function applyProvider() {
+  const preset = presets.find((item) => item.id === selectedProvider.value);
+  if (!preset || preset.id === "custom") return;
+  input.value.settings.ai.baseUrl = preset.baseUrl;
+  input.value.settings.ai.model = preset.models[0] ?? "";
+  input.value.settings.ai.generateModel = "";
+  input.value.settings.ai.scoreModel = "";
+}
+
+watch(
+  () => input.value.settings.ai.baseUrl,
+  (baseUrl) => {
+    const detected = detectProvider(baseUrl);
+    if (detected !== selectedProvider.value) selectedProvider.value = detected;
+  },
+);
 </script>
 
 <template>
@@ -15,6 +99,27 @@ const emit = defineEmits<{ test: [] }>();
     <h3 class="settings-section-title">AI 接口（OpenAI Compatible）</h3>
     <p class="settings-section-desc">生成与评分可以使用同一个模型，也可以分别指定不同模型。API Key 保存在系统凭据管理器，不写入日志、备份或前端代码。AI 评分为主观品牌评价，不代表真实市场价值、搜索量或商业成功概率。</p>
     <div class="form-grid">
+      <div class="field">
+        <label>模型公司</label>
+        <select v-model="selectedProvider" class="select" @change="applyProvider">
+          <option v-for="preset in presets" :key="preset.id" :value="preset.id">{{ preset.label }}</option>
+        </select>
+        <span class="form-hint">选择后自动填入 Base URL 和默认模型，仍可手动修改。</span>
+      </div>
+      <div class="field">
+        <label>默认模型</label>
+        <input
+          v-model.trim="input.settings.ai.model"
+          class="input"
+          list="ai-model-options"
+          placeholder="gpt-4o-mini"
+          autocomplete="off"
+        />
+        <datalist id="ai-model-options">
+          <option v-for="model in modelOptions" :key="model" :value="model"></option>
+        </datalist>
+        <span class="form-hint">生成/评分模型留空时使用此模型。</span>
+      </div>
       <div class="field span-2">
         <label>API Base URL</label>
         <input v-model.trim="input.settings.ai.baseUrl" class="input" placeholder="https://api.openai.com/v1" />
@@ -34,17 +139,24 @@ const emit = defineEmits<{ test: [] }>();
         </label>
       </div>
       <div class="field">
-        <label>默认模型</label>
-        <input v-model.trim="input.settings.ai.model" class="input" placeholder="gpt-4o-mini" />
-        <span class="form-hint">生成/评分模型留空时使用此模型。</span>
-      </div>
-      <div class="field">
         <label>生成模型</label>
-        <input v-model.trim="input.settings.ai.generateModel" class="input" placeholder="可留空" />
+        <input
+          v-model.trim="input.settings.ai.generateModel"
+          class="input"
+          list="ai-model-options"
+          placeholder="可留空"
+          autocomplete="off"
+        />
       </div>
       <div class="field">
         <label>评分模型</label>
-        <input v-model.trim="input.settings.ai.scoreModel" class="input" placeholder="可留空" />
+        <input
+          v-model.trim="input.settings.ai.scoreModel"
+          class="input"
+          list="ai-model-options"
+          placeholder="可留空"
+          autocomplete="off"
+        />
       </div>
       <div class="field">
         <label>Temperature</label>
@@ -93,7 +205,7 @@ const emit = defineEmits<{ test: [] }>();
       </div>
     </div>
     <div class="settings-group">
-      <button class="btn" :disabled="testing" @click="emit('test')">
+      <button type="button" class="btn" :disabled="testing" @click="emit('test')">
         <BaseIcon name="refresh" :size="14" :class="{ spin: testing }" />
         {{ testing ? "测试中…" : "测试连接" }}
       </button>

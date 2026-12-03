@@ -60,6 +60,21 @@
 - 风险等级：中（影响评分有效性）
 - 验证方式：修改提示词后旧评分显示「旧」；改回原提示词并开始/继续后恢复有效；历史版本可查
 
+## FLOW_ID：SETTINGS_AI_PRESET_001
+
+- 功能名称：AI 服务商与模型预设
+- 入口页面：设置 → AI 接口
+- 触发点：选择「模型公司」/ 展开默认模型建议
+- 前端文件：`frontend/src/components/settings/AISettings.vue`、`SettingsDialog.vue`
+- 前端函数或事件：`applyProvider`、`detectProvider`、`datalist`
+- API/后端入口：无；最终仍通过 `SettingsInput` 保存
+- 后端核心文件：`internal/config/settings.go`、`internal/ai/client.go`
+- 数据影响：settings.ai.baseUrl/model/generateModel/scoreModel；不读取或写入 API Key
+- 状态变化：切换预置服务商时自动填 Base URL、默认模型，并清空生成/评分模型使其跟随默认
+- 关联功能：SETTINGS_SAVE_001、SETTINGS_TEST_AI_001、SETTINGS_PROMPT_AUTOSAVE_001
+- 风险等级：低（只修改本地设置草稿；不自动发起请求）
+- 验证方式：分别选择 MiniMax/OpenAI/DeepSeek/Qwen/Moonshot，URL 与默认模型正确切换；自定义模式保留当前值；未保存时关闭不写入设置
+
 ## FLOW_ID：SETTINGS_ALIYUN_HELP_001
 
 - 功能名称：从设置页获取阿里云 API 凭证与查看官方文档
