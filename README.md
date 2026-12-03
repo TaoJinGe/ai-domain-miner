@@ -127,7 +127,7 @@ wails3 package INSTALL_SCOPE=machine
 当前应用版本从仓库根目录的 `VERSION` 文件嵌入，打包元数据由以下命令同步：
 
 ```powershell
-go run ./tools/setversion 1.0.0
+go run ./tools/setversion 1.0.1
 ```
 
 正式发布只由标签触发，普通代码推送不会产生版本：
@@ -146,6 +146,9 @@ GitHub Actions 会完成：
 5. 上传到公开的 release-only 仓库并生成 Release 页面。
 
 发布仓库：https://github.com/TaoJinGe/ai-domain-miner-releases
+
+- 首个正式版本：https://github.com/TaoJinGe/ai-domain-miner-releases/releases/tag/v1.0.0
+- 当前推荐版本：https://github.com/TaoJinGe/ai-domain-miner-releases/releases/tag/v1.0.1
 
 源码仓库保持私有。公开仓库只放二进制、校验和与更新信息，不含源码、Token 或签名私钥。
 
@@ -273,10 +276,11 @@ node tools/mock-ai-server.mjs
 | 开机启动 | 测试启用后注册表项含 `--silent`；关闭后删除；默认关闭 |
 | 单实例 | 第二次启动退出，第一实例窗口被唤醒 |
 | 外部 API | 无真实密钥，未据此伪造真实注册状态；真实 Aliyun/AI 入口保留 |
-| GitHub Release | v1.0.0 标签触发 Actions，Windows/macOS/Linux 构建与公开 Release 发布 |
-| 软件内更新 | 旧版本检查 → 下载 → SHA-256/Ed25519 校验 → 重启替换 → 版本与数据保留 |
-| 手动覆盖安装 | NSIS 安装包覆盖安装后配置、数据库与凭据保留 |
-| macOS | GitHub Actions 构建 Universal 包；未在实体 Mac 上人工验证 |
+| GitHub Release | v1.0.0 / v1.0.1 标签触发 Actions，Windows x64/ARM64、macOS Universal、Linux x64 构建与公开 Release 发布 |
+| 软件内更新 | v0.9.0 测试客户端检查到 v1.0.1 → 下载进度 → SHA-256/Ed25519 校验 → 重启替换；替换文件哈希与 Release 内 EXE 一致，prompt/设置/标记文件保留 |
+| 手动覆盖安装 | v1.0.0/v1.0.1 NSIS 安装包静默安装退出码 0；启动成功，`%APPDATA%\AIDomainMiner` 数据库标记与提示词保留 |
+| macOS | GitHub Actions macOS 15 Universal 构建成功；未在实体 Mac 上人工验证 |
+| Linux | GitHub Actions Ubuntu 24.04 GTK4 构建成功；未在实体 Linux 发行版上人工验证 |
 
 ### 模拟联调说明
 
@@ -288,7 +292,7 @@ node tools/mock-ai-server.mjs
 
 | 指标 | 实测值 | 说明 |
 | --- | --- | --- |
-| EXE 体积 | **21.2 MB**（21,175,808 字节） | 含前端资源、SQLite 驱动、图标；不含 WebView2 Runtime |
+| EXE 体积 | **约 21.3 MB**（v1.0.1） | 含前端资源、SQLite 驱动、图标；不含 WebView2 Runtime |
 | 主进程空闲内存 | **约 32 MB** WorkingSet | 只有 Go 主进程 |
 | 主界面总内存 | **约 338 MB** WorkingSet（主进程 + 6 个 WebView2 子进程） | 未达到 150 MB 目标；主要为 WebView2 多进程开销，未牺牲稳定性 |
 | 空闲 CPU | **约 0.3%**（10 秒采样） | WebView2 + 应用合计 |

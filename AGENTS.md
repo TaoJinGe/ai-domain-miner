@@ -127,7 +127,7 @@ wails3 build
 # 产物：bin/ai-domain-miner.exe
 
 # 版本与正式发布（只会由 v* 标签触发）
-go run ./tools/setversion 1.0.0
+go run ./tools/setversion 1.0.1
 git tag -a v1.0.1 -m "AI Domain Miner v1.0.1"
 git push origin v1.0.1
 ```
