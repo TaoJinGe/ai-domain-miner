@@ -29,11 +29,13 @@ internal/exporter/      TXT / CSV 导入导出
 internal/config/        设置、路径、JSON 持久化
 internal/credentials/   系统凭据存储
 internal/domain/        域名规范化、IDN/Punycode、限制校验
+internal/update/        GitHub Releases 检查、SHA-256/Ed25519 校验、Wails Updater
 frontend/src/           Vue 主界面、设置、表格、样式
 frontend/bindings/      Wails 自动生成，禁止手改
 build/                  Wails 构建配置与图标（属于源码，不要删除）
 assets/                 Logo 设计源文件（唯一设计源：assets/logo.svg）
-tools/mock-ai-server.mjs 仅测试用模拟 AI，不得打进桌面应用
+tools/                  Mock 服务、版本同步、Release 签名工具
+.github/workflows/      v* 标签触发的多平台正式发布流水线
 ```
 
 - 每个文件只承担一个业务职责，**单文件不超过 300 行**。
@@ -71,12 +73,26 @@ wails3 build
 
 # 打包（需 makensis）
 wails3 package
+
+# 正式发布：同步版本，推送 v* 标签，Actions 构建并发布到公开 release 仓库
+go run ./tools/setversion 1.0.1
+git tag -a v1.0.1 -m "AI Domain Miner v1.0.1"
+git push origin v1.0.1
 ```
 
-Windows 使用 `CGO_ENABLED=0`，不要求 gcc。macOS 必须在 macOS 上原生构建；
-当前项目仅在 Windows 实测，macOS 的托盘、Keychain、登录项与窗口行为标注为未验证。
+Windows 使用 `CGO_ENABLED=0`，不要求 gcc。macOS/Linux 由 GitHub Actions 原生构建；
+实体 Mac/Linux 的托盘、Keychain、登录项与窗口行为仍需实机验证。
 
-## 五、索引与交付
+## 五、发布与更新红线
+
+- 源码仓库私有；公开仓库 `TaoJinGe/ai-domain-miner-releases` 只放二进制、`SHA256SUMS.txt`、`.sig` 与 Release 说明。
+- 普通 push 不发布；只有 `v*` 标签或手动 workflow 触发正式版本。
+- 更新签名私钥只存在于私有仓库 Secret `UPDATE_SIGNING_KEY`；客户端只固定公钥。
+- 客户端只查询 `/releases/latest` 正式版本，不读取预发布。
+- 更新包必须同时通过 SHA-256 与 Ed25519 校验；失败不得替换当前可执行文件。
+- 不得把 GitHub Token、签名私钥、数据库、日志或测试数据写入源码/公开仓库/更新包。
+
+## 六、索引与交付
 
 - 修改任何源码后必须同步 `docs/root`、`docs/tree`、`docs/flow-root`、`docs/flow-tree` 中受影响的记录。
 - 索引必须描述真实存在的文件；新增/删除/移动文件时同步更新。
