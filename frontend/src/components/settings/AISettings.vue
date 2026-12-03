@@ -53,9 +53,10 @@ const input = defineModel<SettingsInput>({ required: true });
 const props = defineProps<{
   keyConfigured: boolean;
   testing: boolean;
+  fetchingModels: boolean;
   detectedModels: string[];
 }>();
-const emit = defineEmits<{ test: [] }>();
+const emit = defineEmits<{ test: []; fetchModels: [] }>();
 
 const selectedProvider = ref(detectProvider(input.value.settings.ai.baseUrl));
 const modelOptions = computed(() => {
@@ -87,6 +88,12 @@ function applyProvider() {
   input.value.settings.ai.scoreModel = "";
 }
 
+function selectDetectedModel(event: Event) {
+  const value = (event.target as HTMLSelectElement).value;
+  if (!value) return;
+  input.value.settings.ai.model = value;
+}
+
 watch(
   () => input.value.settings.ai.baseUrl,
   (baseUrl) => {
@@ -110,17 +117,31 @@ watch(
       </div>
       <div class="field">
         <label>默认模型</label>
-        <input
-          v-model.trim="input.settings.ai.model"
-          class="input"
-          list="ai-model-options"
-          placeholder="gpt-4o-mini"
-          autocomplete="off"
-        />
+        <div style="display: flex; gap: 8px">
+          <input
+            v-model.trim="input.settings.ai.model"
+            class="input"
+            list="ai-model-options"
+            placeholder="gpt-4o-mini"
+            autocomplete="off"
+            style="flex: 1; min-width: 0"
+          />
+          <button type="button" class="btn" :disabled="fetchingModels" @click="emit('fetchModels')">
+            <BaseIcon name="refresh" :size="14" :class="{ spin: fetchingModels }" />
+            {{ fetchingModels ? "获取中…" : "获取模型" }}
+          </button>
+        </div>
         <datalist id="ai-model-options">
           <option v-for="model in modelOptions" :key="model" :value="model"></option>
         </datalist>
-        <span class="form-hint">生成/评分模型留空时使用此模型。</span>
+        <span class="form-hint">生成/评分模型留空时使用此模型；填写 API Key 后可点「获取模型」读取服务商当前可用列表。</span>
+      </div>
+      <div v-if="detectedModels.length" class="field span-2">
+        <label>检测到的可用模型</label>
+        <select class="select" :value="input.settings.ai.model" @change="selectDetectedModel">
+          <option v-for="model in detectedModels" :key="model" :value="model">{{ model }}</option>
+        </select>
+        <span class="form-hint">从服务商 /models 接口读取，不消耗 Token；选择后请保存设置。</span>
       </div>
       <div class="field span-2">
         <label>API Base URL</label>

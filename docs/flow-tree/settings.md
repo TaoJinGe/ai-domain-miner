@@ -17,15 +17,15 @@
 
 ## FLOW_ID：SETTINGS_TEST_AI_001
 
-- 功能名称：测试 AI 连接
+- 功能名称：测试 AI 连接 / 获取可用模型
 - 入口页面：设置 → AI 接口
-- 触发点：点击「测试连接」
+- 触发点：点击「测试连接」或「获取模型」
 - 前端文件：`frontend/src/components/settings/AISettings.vue`、`SettingsDialog.vue`
-- 前端函数或事件：`testAI` → `Service.ListAIModels` → 自动修正失效模型 → `Service.TestAI`
-- API/后端入口：Wails binding `Service.ListAIModels(SettingsInput)`、`Service.TestAI(SettingsInput)`
+- 前端函数或事件：`testAI` → `Service.TestAI`；`fetchModels` → `Service.ListAIModels` → 模型下拉列表
+- API/后端入口：Wails binding `Service.TestAI(SettingsInput)`、`Service.ListAIModels(SettingsInput)`
 - 后端核心文件：`internal/app/service_ai.go`、`internal/ai/client.go`、`internal/ai/models.go`
-- 数据影响：不保存设置；读取 `/models` 可用模型；可能产生极少量 Token
-- 状态变化：草稿中已下线的 MiniMax M2.x 模型自动切换到当前模型；生成/评分模型失效时清空并跟随默认模型
+- 数据影响：不保存设置；「获取模型」读取 `/models`，不发送聊天消息、不消耗生成 Token；「测试连接」可能产生极少量 Token
+- 状态变化：检测到的模型写入草稿；模型为空或 MiniMax M2.x 已下线时自动选择当前模型；生成/评分模型失效时清空并跟随默认模型
 - 关联功能：SETTINGS_SAVE_001
 - 风险等级：低
 - 验证方式：错误 Key 显示认证失败；mock server 返回 OK 时显示成功

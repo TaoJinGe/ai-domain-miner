@@ -28,6 +28,7 @@ const draft = ref<SettingsInput | null>(null);
 const saving = ref(false);
 const testingAI = ref(false);
 const testingAliyun = ref(false);
+const fetchingModels = ref(false);
 const detectedModels = ref<string[]>([]);
 
 const categories: { key: Category; label: string }[] = [
@@ -76,39 +77,58 @@ async function testAI() {
   if (!draft.value) return;
   testingAI.value = true;
   try {
-    let models: string[] = [];
-    try {
-      models = usableModels((await Service.ListAIModels(draft.value)) ?? []);
-    } catch {
-      // Some OpenAI-compatible gateways do not expose /models; the chat test below is still authoritative.
-    }
-    detectedModels.value = models;
-    const ai = draft.value.settings.ai;
-    let changed = false;
-    if (models.length > 0) {
-      if (!ai.model.trim() || (isMiniMaxURL(ai.baseUrl) && isRetiredMiniMaxModel(ai.model))) {
-        ai.model = models[0];
-        changed = true;
-      }
-      if (ai.generateModel && isRetiredMiniMaxModel(ai.generateModel)) {
-        ai.generateModel = "";
-        changed = true;
-      }
-      if (ai.scoreModel && isRetiredMiniMaxModel(ai.scoreModel)) {
-        ai.scoreModel = "";
-        changed = true;
-      }
-    }
     await Service.TestAI(draft.value);
-    if (changed) {
-      emit("toast", `已检测到可用模型，自动切换为 ${ai.model}；请保存设置`, "info");
-    } else {
-      emit("toast", "AI 连接成功", "success");
-    }
+    emit("toast", "AI 连接成功", "success");
   } catch (error) {
     emit("toast", errorText(error), "error");
   } finally {
     testingAI.value = false;
+  }
+}
+
+async function fetchModels() {
+  if (!draft.value) return;
+  fetchingModels.value = true;
+  try {
+    const models = usableModels((await Service.ListAIModels(draft.value)) ?? []);
+    detectedModels.value = models;
+    if (models.length === 0) {
+      emit("toast", "服务商没有返回可用模型，请检查 Base URL 或手动填写模型名", "warning");
+      return;
+    }
+    const ai = draft.value.settings.ai;
+    let changed = false;
+    if (!ai.model.trim() || (isMiniMaxURL(ai.baseUrl) && isRetiredMiniMaxModel(ai.model))) {
+      ai.model = models[0];
+      changed = true;
+    }
+    if (ai.generateModel && isRetiredMiniMaxModel(ai.generateModel)) {
+      ai.generateModel = "";
+      changed = true;
+    }
+    if (ai.scoreModel && isRetiredMiniMaxModel(ai.scoreModel)) {
+      ai.scoreModel = "";
+      changed = true;
+    }
+    if (changed) {
+      emit("toast", `已获取 ${models.length} 个模型，自动选择 ${ai.model}；请保存设置`, "success");
+    } else {
+      emit("toast", `已获取 ${models.length} 个模型，请在列表中选择并保存`, "success");
+    }
+  } catch (error) {
+    const ai = draft.value.settings.ai;
+    if (isMiniMaxURL(ai.baseUrl)) {
+      const fallback = ["MiniMax-M3.1-Flash", "MiniMax-M3"];
+      detectedModels.value = fallback;
+      if (!ai.model.trim() || isRetiredMiniMaxModel(ai.model)) {
+        ai.model = fallback[0];
+      }
+      emit("toast", `读取在线模型列表失败，已显示内置 MiniMax 模型：${errorText(error)}`, "warning");
+    } else {
+      emit("toast", errorText(error), "error");
+    }
+  } finally {
+    fetchingModels.value = false;
   }
 }
 
@@ -210,7 +230,9 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
               v-model="draft"
               :key-configured="bootstrap?.aiKeyConfigured ?? false"
               :testing="testingAI"
+              :fetching-models="fetchingModels"
               :detected-models="detectedModels"
+              @fetch-models="fetchModels"
               @test="testAI"
             />
             <GenerationSettings v-else-if="category === 'generation'" v-model="draft" />
