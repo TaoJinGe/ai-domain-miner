@@ -8,6 +8,7 @@
 | `engine_lifecycle.go` | Start/Resume/Pause/Stop/Sleep/Wake、提示词版本激活、状态持久化、崩溃恢复 | MINER_START_001、MINER_PAUSE_001、MINER_RESUME_001、MINER_STOP_001、TRAY_SLEEP_001 |
 | `engine_loop.go` | 生成→扫描→评分循环、限制检查、连续错误退避 | MINER_LOOP_001 |
 | `generate.go` | 每轮生成、规范化、去重、低命中自适应、Token 统计 | MINER_LOOP_001 |
+| `generate_stream.go` | 流式生成逐条入库、实时计数/表格刷新、低命中自适应 | MINER_LOOP_001 |
 | `scan.go` | 查询 Worker Pool、统一限流、批量落库、阿里云致命错误暂停 | MINER_LOOP_001 |
 | `score.go` | 评分分批并发、二次复核取低分、缺失域名延后 | MINER_LOOP_001 |
 | `manual.go` | 空闲时单次手动重查/重评；运行中仅入队 | MINER_MANUAL_REQUERY_001、MINER_MANUAL_RESCORE_001 |

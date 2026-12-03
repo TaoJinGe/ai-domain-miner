@@ -41,6 +41,9 @@ func (e *Engine) generateRound(ctx context.Context) error {
 	}
 	logging.Infof("miner generate request round=%d model=%s count=%d prompt_len=%d", round,
 		settings.AI.GenerateModelName(), req.Count, len(req.UserPrompt))
+	if streamer, ok := providers.AI.(streamingAI); ok {
+		return e.generateRoundStream(ctx, streamer, req, round, settings.AI)
+	}
 	var candidates []ai.DomainCandidate
 	var lastErr error
 	for attempt := 0; attempt < 2; attempt++ {

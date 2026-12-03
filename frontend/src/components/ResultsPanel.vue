@@ -100,6 +100,16 @@ watch(
   },
 );
 
+watch(
+  () => props.stats?.generated ?? 0,
+  (generated, previous) => {
+    if (generated > previous && query.value.tab !== "all") {
+      query.value.tab = "all";
+      query.value.page = 1;
+    }
+  },
+);
+
 onMounted(load);
 onBeforeUnmount(() => {
   if (loadTimer) clearTimeout(loadTimer);
