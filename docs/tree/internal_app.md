@@ -4,11 +4,12 @@
 
 | 文件 | 职责 | 关联 FLOW_ID / 修改影响 |
 | --- | --- | --- |
-| `controller.go` | 控制器：初始化设置/数据库/引擎/事件、窗口与托盘装配、隐藏/休眠/退出、清理单次执行 | APP_SINGLE_INSTANCE_001、TRAY_CLOSE_HIDE_001、TRAY_SLEEP_001、APP_QUIT_001 |
+| `controller.go` | 控制器：初始化设置/数据库/引擎/更新管理器、窗口与托盘装配、隐藏/休眠/退出、清理单次执行 | APP_SINGLE_INSTANCE_001、TRAY_CLOSE_HIDE_001、TRAY_SLEEP_001、APP_QUIT_001、UPDATE_CHECK_001 |
 | `service.go` | Wails 绑定核心服务：Bootstrap、统计、设置保存、连接测试、开始/暂停/继续/停止、窗口操作、剪贴板、注册商页面 | SETTINGS_SAVE_001、SETTINGS_TEST_AI_001、SETTINGS_TEST_ALIYUN_001、MINER_START_001、MINER_PAUSE_001、MINER_RESUME_001、MINER_STOP_001 |
+| `service_update.go` | 更新状态、检查、下载安装、重启、打开公开 Release 页 | UPDATE_CHECK_001、UPDATE_INSTALL_001、UPDATE_MANUAL_DOWNLOAD_001 |
 | `service_data.go` | 域名分页、手动重查/重评、TXT/CSV 导入导出、清空历史 | DOMAIN_LIST_001、DATA_IMPORT_001、DATA_EXPORT_001、MINER_MANUAL_REQUERY_001、MINER_MANUAL_RESCORE_001 |
 | `service_backup.go` | 完整备份、选择备份、合并/覆盖恢复、恢复前安全备份 | DATA_BACKUP_001、DATA_RESTORE_001 |
-| `dto.go` | 前后端 DTO：设置输入、Bootstrap、导出/导入结果 | 绑定契约 |
+| `dto.go` | 前后端 DTO：设置输入、Bootstrap（含 update 状态）、导出/导入结果 | 绑定契约 |
 | `events.go` | Go→前端事件合并，限制统计查询频率；Toast 事件 | 实时 UI 更新 |
 | `providers.go` | 读取设置与系统凭据，构建 AI Client 与 Checker | 运行准备；禁止在此打印密钥 |
 | `window.go` | 主窗口参数、屏幕尺寸限制、关闭 Hook、最小化事件 | WINDOW_MINIMIZE_001、TRAY_CLOSE_HIDE_001 |

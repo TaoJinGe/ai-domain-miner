@@ -10,16 +10,19 @@
 | `/main.go` | Wails 3 应用入口：创建 Controller、注册单实例/窗口/服务、嵌入前端资源 | 启动、单实例、资源嵌入（FLOW_ID：APP_SINGLE_INSTANCE_001） |
 | `/go.mod` | Go 模块与固定依赖版本 | 所有后端构建 |
 | `/go.sum` | Go 依赖校验和，自动生成 | 依赖一致性 |
-| `/Taskfile.yml` | Wails 构建/运行/打包任务入口 | Windows/macOS 构建 |
+| `/VERSION` | 应用语义化版本，编译时嵌入 | 版本显示、更新检查、发布 |
+| `/Taskfile.yml` | Wails 构建/运行/打包任务入口 | Windows/macOS/Linux 构建 |
 | `/build/` | Wails 平台构建配置、图标、安装包脚本 | 构建、安装包、图标（FLOW_ID：BUILD_PACKAGE_001） |
+| `/.github/workflows/release.yml` | 正式标签触发的多平台构建、签名、公开 Release 发布 | 发布（FLOW_ID：RELEASE_PUBLISH_001） |
 
 ## internal/app
 
 | 路径 | 说明 | 影响 |
 | --- | --- | --- |
 | `/internal/app/` | 应用装配目录，负责 Wails 控制器、绑定服务、窗口、托盘与事件通知 | 所有 UI 动作与进程生命周期 |
-| `/internal/app/controller.go` | 应用控制器：生命周期、托盘、窗口、休眠、退出、设置应用 | 启动/关闭/休眠/单实例（FLOW_ID：TRAY_CLOSE_HIDE_001、TRAY_SLEEP_001、APP_QUIT_001） |
+| `/internal/app/controller.go` | 应用控制器：生命周期、托盘、窗口、休眠、退出、更新管理器装配 | 启动/关闭/休眠/单实例/更新检查（FLOW_ID：TRAY_CLOSE_HIDE_001、TRAY_SLEEP_001、APP_QUIT_001、UPDATE_CHECK_001） |
 | `/internal/app/service.go` | 绑定给前端的核心服务：设置、挖掘控制、测试连接、窗口操作 | 全部 UI 动作（FLOW_ID：SETTINGS_SAVE_001、MINER_START_001） |
+| `/internal/app/service_update.go` | 更新检查、下载安装、重启、打开发布页的绑定入口 | 软件更新（FLOW_ID：UPDATE_CHECK_001、UPDATE_INSTALL_001、UPDATE_MANUAL_DOWNLOAD_001） |
 | `/internal/app/service_data.go` | 域名分页、导入导出、手动重查/重评、清理数据 | 结果表格与数据导入导出（FLOW_ID：DOMAIN_LIST_001、DATA_IMPORT_001、DATA_EXPORT_001） |
 | `/internal/app/service_backup.go` | 完整备份/恢复的 UI 服务入口 | 备份恢复（FLOW_ID：DATA_BACKUP_001、DATA_RESTORE_001） |
 | `/internal/app/dto.go` | 前端绑定 DTO：Bootstrap/SettingsInput/导入导出结果 | 前后端契约 |
@@ -76,6 +79,11 @@
 | `/internal/domain/` | 域名格式与 IDN 校验目录 | 生成/导入格式 |
 | `/internal/exporter/` | TXT/CSV 导入导出目录 | 数据迁移 |
 | `/internal/assets/` | 嵌入图标目录 | 程序/托盘图标 |
+| `/internal/update/` | Wails v3 更新管理器、公开 GitHub Releases Provider、Ed25519 验签 | 软件更新（FLOW_ID：UPDATE_CHECK_001、UPDATE_INSTALL_001） |
+| `/internal/update/constants.go` | release-only 仓库、发布页、校验文件名与固定公钥 | 更新源与信任根 |
+| `/internal/update/manager.go` | 更新状态机、事件、启动自动检查、下载/重启 | 更新（FLOW_ID：UPDATE_CHECK_001、UPDATE_INSTALL_001） |
+| `/internal/update/provider.go` | GitHub Provider 封装、平台/架构匹配、签名 fail-closed | 更新包选择与校验 |
+| `/internal/update/status.go` | 前端更新状态 DTO | 设置页更新模块 |
 | `/internal/ai/client.go` | OpenAI Compatible HTTP 客户端、重试、超时、错误分类 | AI 调用 |
 | `/internal/ai/prompts.go` | 生成/评分/复核系统提示词 | 生成与评分质量 |
 | `/internal/ai/parse.go` | 容错 JSON 提取、域名/评分解析 | AI 输出解析 |
@@ -91,7 +99,7 @@
 | `/internal/backup/archive.go` | ZIP 写入、数据库提取、哈希校验 | 备份文件安全 |
 | `/internal/backup/validate.go` | 备份 SQLite 完整性与版本校验 | 恢复前校验 |
 | `/internal/backup/backup_test.go` | 备份合并/覆盖测试 | 测试 |
-| `/internal/config/settings.go` | 非敏感设置结构、默认值、规范化 | 所有设置（FLOW_ID：SETTINGS_SAVE_001） |
+| `/internal/config/settings.go` | 非敏感设置结构、默认值、规范化、更新检查开关迁移 | 所有设置（FLOW_ID：SETTINGS_SAVE_001、UPDATE_CHECK_001） |
 | `/internal/config/store.go` | 设置原子读写、Update 回调 | 设置持久化 |
 | `/internal/config/paths.go` | 用户配置/数据/备份/日志目录 | 本地路径 |
 | `/internal/config/settings_test.go` | 设置规范化/持久化测试 | 测试 |

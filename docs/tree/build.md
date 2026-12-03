@@ -17,3 +17,9 @@
 | `darwin/dmg-background.png` | 使用自有 Logo 的 DMG 背景 | macOS 安装包 |
 | `darwin/dmg-file-icon.icns` | 使用自有图标的 DMG 磁盘图标 | macOS 安装包 |
 | `darwin/dmg-file-icon.png` | DMG 文件图标位图 | macOS 安装包 |
+| `linux/Taskfile.yml` | Linux 原生 CGO 构建、AppImage/deb/rpm 任务 | Linux 构建（CI） |
+| `linux/desktop/` | Linux .desktop 文件模板 | Linux 桌面集成 |
+| `linux/appimage/` | AppImage 打包脚本 | Linux 安装包 |
+| `linux/nfpm/` | deb/rpm 打包配置 | Linux 安装包 |
+| `windows/nsis/project.nsi` | NSIS 安装包模板，输出 per-user 安装器 | Windows 安装包 |
+| `windows/msix/` | 已替换产品名/可执行文件名的 MSIX 模板 | MSIX（未签名） |

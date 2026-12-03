@@ -9,9 +9,9 @@
 - 前端函数或事件：`openSettings`、`save`、`Service.SaveSettings`
 - API/后端入口：Wails binding `Service.SaveSettings(SettingsInput)`
 - 后端核心文件：`internal/app/service.go`、`internal/config/store.go`、`internal/app/tray.go`
+- 状态变化：设置更新；AI/阿里云设置有变化且任务运行中 → 自动暂停；autoCheckUpdates 同步到更新管理器
 - 数据影响：settings.json（非敏感设置）；系统凭据（仅当输入新密钥）
-- 状态变化：设置更新；AI/阿里云设置有变化且任务运行中 → 自动暂停
-- 关联功能：SETTINGS_TEST_AI_001、SETTINGS_TEST_ALIYUN_001、AUTOSTART_001、SETTINGS_PROMPT_AUTOSAVE_001
+- 关联功能：SETTINGS_TEST_AI_001、SETTINGS_TEST_ALIYUN_001、AUTOSTART_001、SETTINGS_PROMPT_AUTOSAVE_001、UPDATE_CHECK_001
 - 风险等级：中（错误配置影响 API 调用）
 - 验证方式：修改主题/休眠/模型/限制后保存；重新打开保持；密钥不以明文出现在 settings.json
 

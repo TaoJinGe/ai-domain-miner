@@ -8,3 +8,4 @@
 | `GenerationSettings.vue` | 后缀/长度/字符限制、自定义生成/评分提示词 | SETTINGS_SAVE_001 |
 | `LimitsSettings.vue` | 扫描/时间/高分/Token/连续错误限制 | SETTINGS_SAVE_001 |
 | `DataSettings.vue` | 数据库路径、导入/导出、备份/恢复、清理 | DATA_IMPORT_001、DATA_EXPORT_001、DATA_BACKUP_001、DATA_RESTORE_001、DATA_CLEAR_001 |
+| `UpdateSettings.vue` | 当前/最新版本、自动检查开关、更新日志、实时下载进度、立即更新/重启、发布页 | UPDATE_CHECK_001、UPDATE_INSTALL_001、UPDATE_MANUAL_DOWNLOAD_001、SETTINGS_SAVE_001 |

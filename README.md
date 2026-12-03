@@ -18,6 +18,7 @@
 - **托盘与休眠**：关闭/最小化行为可配置；休眠会暂停任务并销毁 WebView 窗口，只保留轻量托盘进程。
 - **数据安全**：SQLite WAL、事务写入、未完成队列恢复、ZIP 一致性快照备份、合并/覆盖恢复（覆盖前自动备份）。
 - **单实例 + 开机启动**：重复启动唤醒已有窗口；开机启动默认关闭，且不会自动开始消耗 API。
+- **软件更新**：设置内检查 GitHub Releases 正式版本，显示更新日志与下载进度；安装包使用 SHA-256 + Ed25519 校验，更新保留本地配置、数据库与凭据。
 
 ## 技术栈（版本固定）
 
@@ -50,11 +51,15 @@ Go 依赖锁定在 `go.mod`/`go.sum`；前端依赖锁定在 `frontend/package.j
 │   ├── config/                设置、路径、JSON 持久化
 │   ├── credentials/           Windows / macOS 系统凭据封装
 │   ├── domain/                域名规范化、IDN、格式校验
+│   ├── update/                GitHub Releases 检查、签名校验、Wails 更新器
 │   └── assets/                构建用图标字节嵌入
 ├── frontend/                  Vue 3 + TypeScript + Vite
 ├── build/                     Wails 构建配置、图标、平台元数据
 ├── assets/                    Logo 设计源文件与多尺寸 PNG
 ├── tools/mock-ai-server.mjs   仅测试用的本地 OpenAI Compatible 模拟服务
+├── tools/release-manifest/    SHA256SUMS 与 Ed25519 签名工具
+├── tools/setversion/           发布前同步版本元数据
+├── .github/workflows/         标签触发的正式发布流水线
 ├── docs/                      README 截图、AI 索引协议文档
 ├── Taskfile.yml               Wails 任务入口
 └── AGENTS.md                  后续 AI 开发必须遵守的技术与索引约束
@@ -117,6 +122,33 @@ wails3 package INSTALL_SCOPE=machine
 
 需要安装 NSIS（`makensis`）并加入 PATH。安装包图标、程序图标来自同一 Logo 源。
 
+### 版本与正式发布
+
+当前应用版本从仓库根目录的 `VERSION` 文件嵌入，打包元数据由以下命令同步：
+
+```powershell
+go run ./tools/setversion 1.0.0
+```
+
+正式发布只由标签触发，普通代码推送不会产生版本：
+
+```powershell
+git tag -a v1.0.1 -m "AI Domain Miner v1.0.1"
+git push origin v1.0.1
+```
+
+GitHub Actions 会完成：
+
+1. Windows x64 / ARM64 构建与 NSIS 安装包；
+2. macOS Universal `.app`、DMG；
+3. Linux x64 可执行文件与 `tar.gz`；
+4. SHA-256 清单和每个更新包的 Ed25519 签名；
+5. 上传到公开的 release-only 仓库并生成 Release 页面。
+
+发布仓库：https://github.com/TaoJinGe/ai-domain-miner-releases
+
+源码仓库保持私有。公开仓库只放二进制、校验和与更新信息，不含源码、Token 或签名私钥。
+
 ## macOS 构建与打包
 
 macOS 端代码与 Windows 共用 Go/Vue 代码；但**本机 Windows 环境无法交叉编译 Wails/macOS**，以下步骤需在真实 macOS 上执行：
@@ -139,7 +171,34 @@ wails3 package
 - 托盘使用 macOS 菜单栏 template icon（`internal/assets/logo-template-32.png`）。
 - 凭据使用 macOS Keychain。
 - 开机启动使用 Wails 3 的 macOS 登录项实现，不要求管理员权限。
-- **macOS 构建、托盘、Keychain、登录项与窗口行为尚未在真实 macOS 设备上实测**，代码已按跨平台 API 实现。
+- GitHub Actions 使用 macOS 14 运行器构建 arm64 + amd64 Universal 应用；本机 Windows 环境无法交叉编译 macOS。
+- **macOS 构建、托盘、Keychain、登录项、Gatekeeper 与窗口行为尚未在实体 Mac 上人工实测**，代码与 CI 构建按跨平台 API 实现。
+
+## Linux 构建
+
+Linux 使用 Wails 3 原生 CGO 构建，需要 GTK/WebKitGTK：
+
+```bash
+sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev \
+  libayatana-appindicator3-dev libx11-dev pkg-config build-essential
+wails3 build
+```
+
+发布流水线生成 `linux-amd64.tar.gz`，解压后直接运行 `ai-domain-miner`。Linux 桌面环境差异较大，尚未做实体发行版回归。
+
+## 软件更新机制
+
+应用只查询公开 release-only 仓库的**最新正式版本**（GitHub Releases `/releases/latest`），不读取预发布版本，也不爬网页。
+
+- 设置 → 软件更新：当前版本、最新版本、更新日志、检查更新、立即更新、前往发布页面。
+- 启动时自动检查默认开启，只检查不自动下载；可在设置中关闭。
+- 更新包按 `windows/amd64`、`windows/arm64`、`darwin/arm64`、`darwin/amd64`、`linux/amd64` 选择。
+- 下载时实时显示进度；安装前验证 `SHA256SUMS.txt` 和 `<asset>.sig` Ed25519 签名。
+- 使用 Wails v3 内置 Updater 完成原子替换，更新失败不会删除当前可执行版本。
+- 配置、SQLite 数据库、日志和系统凭据独立于安装目录，更新与覆盖安装不会清理用户数据。
+- 未配置 Windows Authenticode 与 Apple Developer 证书，因此系统级 SmartScreen/Gatekeeper 提示仍可能存在；这不影响项目级 Ed25519 更新签名校验。
+
+签名公钥固定在 `internal/update/constants.go`，私钥只存在于私有源码仓库的 GitHub Actions Secret `UPDATE_SIGNING_KEY`。客户端不包含 GitHub Token。
 
 ## 配置与安全
 
@@ -180,7 +239,8 @@ npm run build
 - 自动挖掘完整循环、扫描限制、暂停/继续/停止、重启持久化、手动重查/重评；
 - TXT/CSV 导入导出；
 - ZIP 备份 → 校验 → 合并恢复 / 覆盖恢复；
-- 系统凭据管理器封装（内存后端单元测试）。
+- 系统凭据管理器封装（内存后端单元测试）；
+- 更新版本迁移、GitHub Release 签名清单与更新器错误路径。
 
 ### 无真实密钥时的联调
 
@@ -213,7 +273,10 @@ node tools/mock-ai-server.mjs
 | 开机启动 | 测试启用后注册表项含 `--silent`；关闭后删除；默认关闭 |
 | 单实例 | 第二次启动退出，第一实例窗口被唤醒 |
 | 外部 API | 无真实密钥，未据此伪造真实注册状态；真实 Aliyun/AI 入口保留 |
-| macOS | 代码按跨平台 API 实现，未在 macOS 实机验证 |
+| GitHub Release | v1.0.0 标签触发 Actions，Windows/macOS/Linux 构建与公开 Release 发布 |
+| 软件内更新 | 旧版本检查 → 下载 → SHA-256/Ed25519 校验 → 重启替换 → 版本与数据保留 |
+| 手动覆盖安装 | NSIS 安装包覆盖安装后配置、数据库与凭据保留 |
+| macOS | GitHub Actions 构建 Universal 包；未在实体 Mac 上人工验证 |
 
 ### 模拟联调说明
 
