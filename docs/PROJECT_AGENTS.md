@@ -74,12 +74,12 @@ wails3 build
 # Windows 安装包（需 Inno Setup 6 / ISCC.exe）
 wails3 task windows:build ARCH=amd64
 wails3 generate webview2bootstrapper -dir build\windows\inno
-ISCC.exe /DMyAppVersion=1.0.19 /DMyArch=x64compatible /DMyArchShort=amd64 build\windows\inno\setup.iss
+ISCC.exe /DMyAppVersion=1.0.20 /DMyArch=x64compatible /DMyArchShort=amd64 build\windows\inno\setup.iss
 
 # 正式发布：同步版本，推送 v* 标签，Actions 构建并发布到本仓库 Releases
-go run ./tools/setversion 1.0.19
-git tag -a v1.0.19 -m "AI Domain Miner v1.0.19"
-git push origin v1.0.19
+go run ./tools/setversion 1.0.20
+git tag -a v1.0.20 -m "AI Domain Miner v1.0.20"
+git push origin v1.0.20
 ```
 
 Windows 使用 `CGO_ENABLED=0`，不要求 gcc。macOS/Linux 由 GitHub Actions 原生构建；

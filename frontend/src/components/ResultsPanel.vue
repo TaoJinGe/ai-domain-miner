@@ -3,13 +3,11 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { Service, type Domain, type ExportResult, type Snapshot, type Stats } from "../api";
 import type { SortKey, TabKey, TableQuery } from "../types/ui";
 import BatchBar from "./BatchBar.vue";
-import BaseIcon from "./BaseIcon.vue";
 import DomainTable from "./DomainTable.vue";
 import FilterBar from "./FilterBar.vue";
-import LiveActivity from "./LiveActivity.vue";
 import PaginationBar from "./PaginationBar.vue";
 import ResultsTabs from "./ResultsTabs.vue";
-
+import TableToolbar from "./TableToolbar.vue";
 const props = defineProps<{
   stats: Stats | null;
   state: Snapshot | null;
@@ -236,32 +234,6 @@ async function rescoreSelected() {
   }
 }
 
-async function scoreAllAvailable() {
-  actionBusy.value = true;
-  try {
-    const count = await Service.RescoreAllAvailable();
-    emit("toast", `已加入批量打分：${count} 个可注册且未评分的域名`, "success");
-    scheduleLoad(600);
-  } catch (error) {
-    emit("toast", errorText(error), "error");
-  } finally {
-    actionBusy.value = false;
-  }
-}
-
-async function requeryAll() {
-  actionBusy.value = true;
-  try {
-    const count = await Service.RequeryAllDomains();
-    emit("toast", `已加入重复检测：${count} 个域名`, "success");
-    scheduleLoad(600);
-  } catch (error) {
-    emit("toast", errorText(error), "error");
-  } finally {
-    actionBusy.value = false;
-  }
-}
-
 async function openRegistration(domain: string) {
   try {
     await Service.OpenRegistration(domain);
@@ -286,16 +258,7 @@ function errorText(error: unknown): string {
       @change="selectTab"
       @export="exportRows([])"
     />
-    <div class="result-tools" style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--surface)">
-      <button class="btn small" :disabled="actionBusy" @click="scoreAllAvailable">
-        <BaseIcon name="sparkles" :size="13" />一键批量打分
-      </button>
-      <button class="btn small" :disabled="actionBusy" @click="requeryAll">
-        <BaseIcon name="refresh" :size="13" />重复检测全部
-      </button>
-      <span class="hint" style="color: var(--muted); font-size: 12px">打分只针对可注册且未评分的域名</span>
-      <LiveActivity :state="state" :busy="actionBusy" />
-    </div>
+    <TableToolbar :state="state" :busy="actionBusy" @toast="(message, kind) => emit('toast', message, kind)" />
     <FilterBar :query="query" @update="updateQuery" @reset="resetFilters" />
     <BatchBar
       v-if="selectedIds.length > 0"

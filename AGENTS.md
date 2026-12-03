@@ -127,9 +127,9 @@ wails3 build
 # 产物：bin/ai-domain-miner.exe
 
 # 版本与正式发布（只会由 v* 标签触发）
-go run ./tools/setversion 1.0.19
-git tag -a v1.0.19 -m "AI Domain Miner v1.0.19"
-git push origin v1.0.19
+go run ./tools/setversion 1.0.20
+git tag -a v1.0.20 -m "AI Domain Miner v1.0.20"
+git push origin v1.0.20
 ```
 
 源码与 Releases 合并为公开仓库；Release 资产只存放二进制、SHA256SUMS.txt、`.sig` 与发布说明。
