@@ -85,7 +85,7 @@ const autosaveText = computed(() => {
         class="prompt-textarea"
         :value="modelValue"
         spellcheck="false"
-        placeholder="例如：我要开发一个全球金融资讯聚合门户，域名必须是 .com，最多 10 个英文字母，不允许数字和连字符，全球用户容易理解，具有金融行业辨识度，适合长期品牌运营。"
+        placeholder="在这里填写挖掘要求：业务方向、目标用户、品牌风格、域名后缀、长度或字符限制都可以。默认由 AI 分析理解，也可以直接写提示词、关键词或一句描述，越具体越好。"
         @input="emit('update:modelValue', ($event.target as HTMLTextAreaElement).value)"
         @keydown.ctrl.enter.prevent="running ? emit('pause') : paused ? emit('resume') : emit('start')"
       ></textarea>
