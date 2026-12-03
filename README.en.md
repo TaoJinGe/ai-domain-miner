@@ -31,7 +31,7 @@ Latest stable release:
 
 https://github.com/TaoJinGe/ai-domain-miner/releases/latest
 
-- Windows x64: installer (recommended, installs to `C:\Program Files (x86)` and requires administrator rights) or portable ZIP.
+- Windows x64: installer (recommended; default path `C:\Program Files (x86)\AI Domain Miner`, administrator rights required; Chinese is the default installer language and English is selectable) or portable ZIP.
 - Windows ARM64: installer or portable ZIP.
 - macOS Universal: DMG or ZIP.
 - Linux x64: extract the `tar.gz` and run `ai-domain-miner`.

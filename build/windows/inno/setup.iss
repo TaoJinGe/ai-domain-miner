@@ -1,6 +1,6 @@
 ; AI Domain Miner — modern Inno Setup installer.
 ; Build with:
-;   ISCC.exe /DMyAppVersion=1.0.5 /DMyArch=x64compatible /DMyArchShort=amd64 setup.iss
+;   ISCC.exe /DMyAppVersion=1.0.6 /DMyArch=x64compatible /DMyArchShort=amd64 setup.iss
 
 #define MyAppName "AI 域名挖掘器"
 #define MyAppPublisher "AI Domain Miner"
@@ -9,7 +9,7 @@
 #define MyAppId "{{6F4D9E2A-3B7C-4D1E-9A8B-2C5E7F1D4A6B}"
 
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.5"
+  #define MyAppVersion "1.0.6"
 #endif
 
 #ifndef MyArch
@@ -37,10 +37,11 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}/issues
 AppUpdatesURL={#MyAppURL}/releases
-DefaultDirName={commonpf32}\{#MyAppName}
+DefaultDirName={commonpf32}\AI Domain Miner
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
+UsePreviousAppDir=no
 OutputDir=..\..\..\bin
 OutputBaseFilename={#MyOutputBase}
 SetupIconFile=..\icon.ico
@@ -53,7 +54,8 @@ WizardSizePercent=110
 WizardImageFile=wizard-image.bmp
 WizardSmallImageFile=wizard-small.bmp
 WizardImageStretch=no
-ShowLanguageDialog=no
+ShowLanguageDialog=yes
+LanguageDetectionMethod=none
 ArchitecturesAllowed={#MyArch}
 ArchitecturesInstallIn64BitMode={#MyArch}
 MinVersion=10.0
@@ -67,9 +69,20 @@ VersionInfoProductName={#MyAppName}
 
 [Languages]
 Name: "chinesesimp"; MessagesFile: "ChineseSimplified.isl"
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[CustomMessages]
+chinesesimp.AdditionalIcons=附加任务：
+chinesesimp.CreateDesktopIcon=创建桌面快捷方式
+chinesesimp.LaunchApp=启动 AI 域名挖掘器
+chinesesimp.InstallingWebView2=正在安装 WebView2 运行时...
+english.AdditionalIcons=Additional tasks:
+english.CreateDesktopIcon=Create a desktop shortcut
+english.LaunchApp=Launch AI Domain Miner
+english.InstallingWebView2=Installing WebView2 Runtime...
 
 [Tasks]
-Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加任务："; Flags: checkedonce
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checkedonce
 
 [Files]
 Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "{#MyAppExeName}"; Flags: ignoreversion
@@ -80,8 +93,8 @@ Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "正在安装 WebView2 运行时..."; Flags: waituntilterminated; Check: WebView2Missing
-Filename: "{app}\{#MyAppExeName}"; Description: "启动 {#MyAppName}"; Flags: nowait postinstall skipifsilent
+Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "{cm:InstallingWebView2}"; Flags: waituntilterminated; Check: WebView2Missing
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 function WebView2Missing: Boolean;

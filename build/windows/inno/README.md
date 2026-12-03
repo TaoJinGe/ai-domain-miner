@@ -2,7 +2,7 @@
 
 The Windows installer is built with Inno Setup 6.
 
-- `setup.iss` — modern wizard, default directory `C:\Program Files (x86)\AI 域名挖掘器`, editable to another drive.
+- `setup.iss` — modern bilingual wizard; default directory `C:\Program Files (x86)\AI Domain Miner`, editable to another drive. Chinese is the default language and English can be selected at startup.
 - `wizard-image.bmp` / `wizard-small.bmp` — generated from `build/appicon.png`.
 - `ChineseSimplified.isl` — Simplified Chinese messages from
   [kira-96/Inno-Setup-Chinese-Simplified-Translation](https://github.com/kira-96/Inno-Setup-Chinese-Simplified-Translation),
@@ -18,7 +18,7 @@ Local build:
 
 ```powershell
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" `
-  /DMyAppVersion=1.0.5 `
+  /DMyAppVersion=1.0.6 `
   /DMyArch=x64compatible `
   /DMyArchShort=amd64 `
   setup.iss
