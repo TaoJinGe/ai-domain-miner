@@ -13,12 +13,17 @@ type streamingAI interface {
 	GenerateStream(context.Context, ai.GenerateRequest, func(ai.DomainCandidate) error) (ai.Usage, error)
 }
 
+type reasoningStreamingAI interface {
+	GenerateStreamWithReasoning(context.Context, ai.GenerateRequest,
+		func(ai.DomainCandidate) error, func(string)) (ai.Usage, error)
+}
+
 // generateRoundStream inserts each completed domain immediately, so the UI
 // table and generated counter update while the model is still streaming.
 func (e *Engine) generateRoundStream(ctx context.Context, streamer streamingAI,
 	req ai.GenerateRequest, round int, settings config.AISettings) error {
 	var total, inserted, duplicates, filtered int64
-	usage, err := streamer.GenerateStream(ctx, req, func(item ai.DomainCandidate) error {
+	onItem := func(item ai.DomainCandidate) error {
 		total++
 		inputs := e.normalizeCandidates([]ai.DomainCandidate{item}, settings)
 		if len(inputs) == 0 {
@@ -42,7 +47,14 @@ func (e *Engine) generateRoundStream(ctx context.Context, streamer streamingAI,
 		e.publish()
 		logging.Infof("miner stream inserted round=%d total=%d inserted=%d", round, total, inserted)
 		return nil
-	})
+	}
+	var usage ai.Usage
+	var err error
+	if rs, ok := streamer.(reasoningStreamingAI); ok {
+		usage, err = rs.GenerateStreamWithReasoning(ctx, req, onItem, e.noteReasoning)
+	} else {
+		usage, err = streamer.GenerateStream(ctx, req, onItem)
+	}
 	e.recordUsage(ctx, "generate", settings.GenerateModelName(), usage)
 	if err != nil {
 		logging.Errorf("miner stream failed round=%d total=%d inserted=%d err=%v", round, total, inserted, err)

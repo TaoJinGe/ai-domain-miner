@@ -42,6 +42,7 @@ func (e *Engine) startScanMode() error {
 	}
 	e.status = StatusRunning
 	e.phase = PhaseQuerying
+	e.clearReasoningLocked()
 	e.lastMsg = "开始检测待查询域名"
 	e.activeSince = time.Now()
 	e.runID++

@@ -131,6 +131,7 @@ func (e *Engine) Rescore(ctx context.Context, ids []int64) error {
 	}
 	e.mu.Lock()
 	e.phase = PhaseScoring
+	e.clearReasoningLocked()
 	e.lastMsg = "正在手动重新评分…"
 	e.saveLocked()
 	e.mu.Unlock()

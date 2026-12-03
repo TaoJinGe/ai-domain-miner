@@ -32,8 +32,8 @@ type streamChunk struct {
 // GenerateStream parses the OpenAI-compatible SSE stream and emits each
 // complete domain object immediately so the table can update while the model
 // is still generating.
-func (c *Client) GenerateStream(ctx context.Context, req GenerateRequest,
-	onItem func(DomainCandidate) error) (Usage, error) {
+func (c *Client) generateStream(ctx context.Context, req GenerateRequest,
+	onItem func(DomainCandidate) error, onReasoning func(string)) (Usage, error) {
 	if req.Count <= 0 {
 		req.Count = 40
 	}
@@ -110,6 +110,9 @@ func (c *Client) GenerateStream(ctx context.Context, req GenerateRequest,
 			return usage, newError(resp.StatusCode, "api_error", chunk.Error.Message)
 		}
 		for _, choice := range chunk.Choices {
+			if onReasoning != nil && choice.Delta.ReasoningContent != "" {
+				onReasoning(choice.Delta.ReasoningContent)
+			}
 			if choice.Delta.Content == "" {
 				continue
 			}

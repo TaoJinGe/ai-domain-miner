@@ -185,6 +185,10 @@ type batchOutcome struct {
 	err     error
 }
 
+type reasoningScorer interface {
+	ScoreStream(context.Context, ai.ScoreRequest, func(string)) ([]ai.ScoreItem, ai.Usage, error)
+}
+
 func splitDomains(items []store.Domain, parts int) [][]store.Domain {
 	if parts < 1 {
 		parts = 1
@@ -208,7 +212,14 @@ func (e *Engine) scoreWithRetry(ctx context.Context, providers *Providers, req a
 	var lastErr error
 	var total ai.Usage
 	for attempt := 0; attempt < 2; attempt++ {
-		items, usage, err := providers.AI.Score(ctx, req)
+		var items []ai.ScoreItem
+		var usage ai.Usage
+		var err error
+		if scorer, ok := providers.AI.(reasoningScorer); ok {
+			items, usage, err = scorer.ScoreStream(ctx, req, e.noteReasoning)
+		} else {
+			items, usage, err = providers.AI.Score(ctx, req)
+		}
 		total.PromptTokens += usage.PromptTokens
 		total.CompletionTokens += usage.CompletionTokens
 		if err == nil {

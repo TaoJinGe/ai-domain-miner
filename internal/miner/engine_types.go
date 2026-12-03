@@ -3,6 +3,7 @@ package miner
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"sync"
 	"time"
 
@@ -60,6 +61,7 @@ type Snapshot struct {
 	StartedAt         string  `json:"startedAt"`
 	LastError         string  `json:"lastError"`
 	LastMessage       string  `json:"lastMessage"`
+	Reasoning         string  `json:"reasoning"`
 	Provider          string  `json:"provider"`
 	QPS               float64 `json:"qps"`
 	UpdatedAt         string  `json:"updatedAt"`
@@ -85,6 +87,8 @@ type Engine struct {
 	errors                                   int
 	lastErr                                  string
 	lastMsg                                  string
+	reasoning                                string
+	reasoningAt                              time.Time
 	provider                                 string
 	qps                                      float64
 	styleHint                                string
@@ -122,7 +126,7 @@ func (e *Engine) snapshotLocked() Snapshot {
 		Generated: e.generated, Scanned: e.scanned, Scored: e.scored, HighScore: e.high,
 		Tokens: e.tokens, ConsecutiveErrors: e.errors, ElapsedSeconds: elapsed,
 		StartedAt: started, LastError: e.lastErr, LastMessage: e.lastMsg,
-		Provider: e.provider, QPS: e.qps, UpdatedAt: store.Now(),
+		Reasoning: e.reasoning, Provider: e.provider, QPS: e.qps, UpdatedAt: store.Now(),
 	}
 }
 
@@ -136,6 +140,37 @@ func (e *Engine) publish() {
 	}
 }
 
+// noteReasoning keeps a short tail of the model's reasoning stream and
+// publishes it at most a few times per second, so the UI can show progress
+// without flooding the event bridge.
+func (e *Engine) noteReasoning(text string) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return
+	}
+	e.mu.Lock()
+	e.reasoning += text
+	if len(e.reasoning) > 700 {
+		e.reasoning = e.reasoning[len(e.reasoning)-700:]
+	}
+	if time.Since(e.reasoningAt) < 300*time.Millisecond {
+		e.mu.Unlock()
+		return
+	}
+	e.reasoningAt = time.Now()
+	snap := e.snapshotLocked()
+	notify := e.notify
+	e.mu.Unlock()
+	if notify != nil {
+		notify(snap)
+	}
+}
+
+func (e *Engine) clearReasoningLocked() {
+	e.reasoning = ""
+	e.reasoningAt = time.Time{}
+}
+
 func (e *Engine) saveLocked() {
 	data, err := json.Marshal(e.snapshotLocked())
 	if err != nil {
@@ -145,6 +180,9 @@ func (e *Engine) saveLocked() {
 }
 
 func (e *Engine) setPhaseLocked(phase, message string) {
+	if e.phase != phase {
+		e.clearReasoningLocked()
+	}
 	e.phase = phase
 	e.lastMsg = message
 	e.saveLocked()

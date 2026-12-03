@@ -25,8 +25,12 @@ const elapsed = computed(() => {
   return Math.max(0, Math.floor((now.value - activeStart.value) / 1000));
 });
 
-const message = computed(() => {
-  return props.state?.lastMessage?.trim() || "AI 正在思考，请稍候…";
+const text = computed(() => {
+  return (
+    props.state?.reasoning?.trim() ||
+    props.state?.lastMessage?.trim() ||
+    "AI 正在思考，请稍候…"
+  );
 });
 
 watch(
@@ -48,9 +52,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="active" class="live-activity">
+  <div v-if="active" class="live-activity" title="AI 思考与进度">
     <span class="live-dot"></span>
-    <span class="live-text">{{ message }}</span>
+    <span class="live-label">AI 思考</span>
+    <span class="live-text">{{ text }}</span>
     <span class="live-time">{{ elapsed }}s</span>
   </div>
 </template>
@@ -58,12 +63,11 @@ onBeforeUnmount(() => {
 <style scoped>
 .live-activity {
   display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 260px;
-  max-width: 46%;
+  align-items: flex-start;
+  gap: 6px;
+  width: min(48%, 620px);
   margin-left: auto;
-  padding: 5px 9px;
+  padding: 5px 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--surface-alt, var(--surface));
@@ -72,24 +76,36 @@ onBeforeUnmount(() => {
 .live-dot {
   width: 7px;
   height: 7px;
+  margin-top: 4px;
   flex: 0 0 auto;
   border-radius: 50%;
   background: var(--green);
   animation: live-pulse 1s ease-in-out infinite;
 }
+.live-label {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 16px;
+}
 .live-text {
   flex: 1;
   min-width: 0;
+  max-height: 48px;
   color: var(--text);
   font-size: 12px;
-  white-space: nowrap;
+  line-height: 16px;
+  white-space: pre-wrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
 }
 .live-time {
   flex: 0 0 auto;
   color: var(--muted);
   font-size: 11px;
+  line-height: 16px;
   font-variant-numeric: tabular-nums;
 }
 @keyframes live-pulse {

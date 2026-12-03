@@ -154,6 +154,7 @@ func (e *Engine) startMode(prompt string, mode string, reset bool) error {
 	}
 	e.status = StatusRunning
 	e.phase = PhaseWaiting
+	e.clearReasoningLocked()
 	e.lastMsg = "任务已开始"
 	e.activeSince = time.Now()
 	e.runID++
@@ -212,6 +213,7 @@ func (e *Engine) Pause(reason string) {
 	}
 	e.status = StatusPaused
 	e.phase = PhasePaused
+	e.clearReasoningLocked()
 	e.accumulateLocked()
 	if reason != "" {
 		e.lastErr = reason
@@ -234,6 +236,7 @@ func (e *Engine) Stop() {
 	}
 	e.status = StatusStopped
 	e.phase = PhaseWaiting
+	e.clearReasoningLocked()
 	e.accumulateLocked()
 	e.lastMsg = "已停止"
 	e.saveLocked()
