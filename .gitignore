@@ -98,6 +98,7 @@ desktop.ini
 node_modules/
 dist/
 bin/
+build/windows/inno/MicrosoftEdgeWebview2Setup.exe
 out/
 .next/
 .nuxt/

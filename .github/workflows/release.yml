@@ -108,10 +108,10 @@ jobs:
         working-directory: frontend
         run: npm ci
 
-      - name: Install NSIS
+      - name: Install Inno Setup
         if: matrix.platform == 'windows'
         shell: pwsh
-        run: choco install nsis --no-progress -y
+        run: choco install innosetup --no-progress -y
 
       - name: Build and package Windows
         if: matrix.platform == 'windows'
@@ -119,14 +119,23 @@ jobs:
         run: |
           $env:VERSION = "${{ needs.prepare.outputs.version }}"
           $env:PATH = "$(go env GOPATH)\bin;$env:PATH"
-          $nsis = @("C:\Program Files (x86)\NSIS", "C:\Program Files\NSIS") | Where-Object { Test-Path $_ } | Select-Object -First 1
-          if ($nsis) { $env:PATH = "$nsis;$env:PATH" }
-          wails3 task windows:build ARCH=${{ matrix.arch }}
-          wails3 task windows:package ARCH=${{ matrix.arch }} INSTALL_SCOPE=user
+          $arch = "${{ matrix.arch }}"
+          $innoArch = if ($arch -eq "arm64") { "arm64" } else { "x64compatible" }
+          $iscc = @(
+            "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+            "C:\Program Files\Inno Setup 6\ISCC.exe"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { throw "Inno Setup compiler not found" }
+
+          wails3 task windows:build ARCH=$arch
+          wails3 generate webview2bootstrapper -dir build\windows\inno
+          & $iscc "/DMyAppVersion=$env:VERSION" "/DMyArch=$innoArch" "/DMyArchShort=$arch" "build\windows\inno\setup.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
           New-Item -ItemType Directory -Force release | Out-Null
-          $suffix = "AI-Domain-Miner-v$env:VERSION-windows-${{ matrix.arch }}"
+          $suffix = "AI-Domain-Miner-v$env:VERSION-windows-$arch"
           Compress-Archive -Path bin\ai-domain-miner.exe -DestinationPath "release\$suffix.zip" -Force
-          Copy-Item "bin\ai-domain-miner-${{ matrix.arch }}-installer.exe" "release\$suffix-installer.exe"
+          Copy-Item "bin\ai-domain-miner-$arch-installer.exe" "release\$suffix-installer.exe"
 
       - name: Build and package macOS universal
         if: matrix.platform == 'darwin'
