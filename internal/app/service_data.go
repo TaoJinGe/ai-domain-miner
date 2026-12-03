@@ -46,12 +46,19 @@ func (s *Service) RescoreAllAvailable() (int, error) {
 		return 0, err
 	}
 	if len(ids) == 0 {
-		return 0, errors.New("当前没有待评分的可注册域名")
+		return 0, errors.New("当前没有未评分的域名")
 	}
 	if err := s.controller.Engine.Rescore(context.Background(), ids); err != nil {
 		return 0, err
 	}
 	return len(ids), nil
+}
+
+func (s *Service) StopScoring() error {
+	if !s.controller.Engine.CancelScoring() {
+		return errors.New("当前没有正在进行的批量打分")
+	}
+	return nil
 }
 
 // RequeryAllDomains requeues every stored domain for an explicit duplicate

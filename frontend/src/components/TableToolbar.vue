@@ -59,12 +59,24 @@ async function startScanAbove() {
     working.value = false;
   }
 }
+
+async function stopScoring() {
+  try {
+    await Service.StopScoring();
+    emit("toast", "已停止批量打分", "success");
+  } catch (error) {
+    emit("toast", errorText(error), "error");
+  }
+}
 </script>
 
 <template>
   <div class="table-toolbar">
     <button class="btn small" :disabled="busy || working" @click="scoreAllAvailable">
       <BaseIcon name="sparkles" :size="13" />一键批量打分
+    </button>
+    <button class="btn danger small" :disabled="state?.phase !== 'scoring'" @click="stopScoring">
+      <BaseIcon name="stop" :size="11" />停止打分
     </button>
     <button class="btn small" :disabled="busy || working" @click="requeryAll">
       <BaseIcon name="refresh" :size="13" />重复检测全部

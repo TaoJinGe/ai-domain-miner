@@ -7,6 +7,7 @@ import (
 
 	"aidomainminer/internal/ai"
 	"aidomainminer/internal/config"
+	"aidomainminer/internal/logging"
 	"aidomainminer/internal/store"
 )
 
@@ -36,10 +37,14 @@ func (e *Engine) scoreItems(ctx context.Context, providers *Providers, items []s
 	if concurrency > 16 {
 		concurrency = 16
 	}
-	if concurrency > len(items) {
-		concurrency = len(items)
+	chunkSize := settings.AI.ScorePerRound
+	if chunkSize < 1 || chunkSize > 20 {
+		chunkSize = 20
 	}
-	chunks := splitDomains(items, concurrency)
+	chunks := splitDomainsBySize(items, chunkSize)
+	if concurrency > len(chunks) {
+		concurrency = len(chunks)
+	}
 	results := make([]batchOutcome, len(chunks))
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, concurrency)
@@ -189,15 +194,11 @@ type reasoningScorer interface {
 	ScoreStream(context.Context, ai.ScoreRequest, func(string)) ([]ai.ScoreItem, ai.Usage, error)
 }
 
-func splitDomains(items []store.Domain, parts int) [][]store.Domain {
-	if parts < 1 {
-		parts = 1
-	}
-	size := (len(items) + parts - 1) / parts
+func splitDomainsBySize(items []store.Domain, size int) [][]store.Domain {
 	if size < 1 {
 		size = 1
 	}
-	out := make([][]store.Domain, 0, parts)
+	out := make([][]store.Domain, 0, (len(items)+size-1)/size)
 	for start := 0; start < len(items); start += size {
 		end := start + size
 		if end > len(items) {
@@ -226,6 +227,7 @@ func (e *Engine) scoreWithRetry(ctx context.Context, providers *Providers, req a
 			return items, total, nil
 		}
 		lastErr = err
+		logging.Warnf("ai.score attempt=%d count=%d err=%v", attempt+1, len(req.Items), err)
 		if isFatalAI(err) || ctx.Err() != nil {
 			return nil, total, err
 		}

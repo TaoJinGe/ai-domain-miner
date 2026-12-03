@@ -206,6 +206,10 @@ export function StopMining(): $CancellablePromise<void> {
     return $Call.ByID(3620818163);
 }
 
+export function StopScoring(): $CancellablePromise<void> {
+    return $Call.ByID(4075501152);
+}
+
 export function TestAI(input: $models.SettingsInput): $CancellablePromise<void> {
     return $Call.ByID(297016993, input);
 }

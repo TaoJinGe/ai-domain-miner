@@ -2,6 +2,7 @@ package miner
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 )
@@ -136,11 +137,22 @@ func (e *Engine) Rescore(ctx context.Context, ids []int64) error {
 	e.saveLocked()
 	e.mu.Unlock()
 	e.publish()
+	runCtx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	e.mu.Lock()
+	e.scoreCancel = cancel
+	e.mu.Unlock()
 	go func() {
 		defer providers.AI.Close()
-		runCtx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 		defer cancel()
+		defer func() {
+			e.mu.Lock()
+			e.scoreCancel = nil
+			e.mu.Unlock()
+		}()
 		err := e.scoreItems(runCtx, providers, items)
+		if errors.Is(err, context.Canceled) {
+			return
+		}
 		if err != nil {
 			e.setLastError("手动重新评分失败: " + err.Error())
 		}
@@ -154,6 +166,26 @@ func (e *Engine) Rescore(ctx context.Context, ids []int64) error {
 		e.publish()
 	}()
 	return nil
+}
+
+// CancelScoring stops a manual batch score and cancels the in-flight AI
+// request. It returns false when no manual score is running.
+func (e *Engine) CancelScoring() bool {
+	e.mu.Lock()
+	cancel := e.scoreCancel
+	if cancel == nil {
+		e.mu.Unlock()
+		return false
+	}
+	e.scoreCancel = nil
+	e.clearReasoningLocked()
+	e.phase = PhaseWaiting
+	e.lastMsg = "已停止批量打分"
+	e.saveLocked()
+	e.mu.Unlock()
+	cancel()
+	e.publish()
+	return true
 }
 
 func normalizeIDs(ids []int64) []int64 {

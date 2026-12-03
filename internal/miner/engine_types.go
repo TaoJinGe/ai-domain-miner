@@ -90,6 +90,7 @@ type Engine struct {
 	reasoning                                string
 	reasoningAt                              time.Time
 	scanMinScore                             float64
+	scoreCancel                              context.CancelFunc
 	provider                                 string
 	qps                                      float64
 	styleHint                                string
