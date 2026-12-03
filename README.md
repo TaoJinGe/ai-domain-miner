@@ -145,6 +145,8 @@ GitHub Actions 会完成：
 4. SHA-256 清单和每个更新包的 Ed25519 签名；
 5. 上传到公开的 release-only 仓库并生成 Release 页面。
 
+Release 页面由 `tools/release-notes` 生成：读取 `docs/releases/<tag>.md` 的「新增功能 / 问题修复 / 优化改进」三段，结合本次实际构建的 Assets 自动生成中文折叠日志、Windows/macOS/Linux 分类下载区和安装/更新/安全说明。不会再出现指向未构建文件或需要用户辨认英文文件名的链接。
+
 发布仓库：https://github.com/TaoJinGe/ai-domain-miner-releases
 
 - 首个正式版本：https://github.com/TaoJinGe/ai-domain-miner-releases/releases/tag/v1.0.0

@@ -102,6 +102,7 @@
 | `/internal/assets/` | 嵌入 EXE/托盘的 Logo PNG（16–1024）与单色模板文件 | 运行时图标 |
 | `/tools/mock-ai-server.mjs` | 仅本地测试的 OpenAI Compatible 模拟服务 | 联调（不打包） |
 | `/tools/release-manifest/` | 生成 SHA256SUMS.txt 与更新包 Ed25519 签名 | 发布 |
+| `/tools/release-notes/` | 从版本说明与实际 Assets 生成中文 Release 页（折叠日志 + 分类下载） | 发布页面 |
 | `/tools/setversion/` | 同步 VERSION、构建元数据与 macOS plist 版本 | 发布 |
 | `/docs/releases/` | 各正式版本的发布说明 | Release 页面内容 |
 | `/docs/screenshot-main.png` | README 主界面截图 | 文档 |

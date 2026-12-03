@@ -91,6 +91,7 @@ Windows 使用 `CGO_ENABLED=0`，不要求 gcc。macOS/Linux 由 GitHub Actions 
 - 客户端只查询 `/releases/latest` 正式版本，不读取预发布。
 - 更新包必须同时通过 SHA-256 与 Ed25519 校验；失败不得替换当前可执行文件。
 - 不得把 GitHub Token、签名私钥、数据库、日志或测试数据写入源码/公开仓库/更新包。
+- Release 页由 `tools/release-notes` 生成；版本说明源文件必须包含 `## 新增功能`、`## 问题修复`、`## 优化改进` 三段，下载链接只能来自实际 Assets。
 
 ## 六、索引与交付
 

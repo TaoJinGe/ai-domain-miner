@@ -180,26 +180,45 @@ jobs:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
         run: go run ./tools/release-manifest -dir release
 
-      - name: Prepare release notes
+      - name: Prepare release notes source
         shell: bash
         env:
           TAG: ${{ needs.prepare.outputs.tag }}
         run: |
           if [ -f "docs/releases/${TAG}.md" ]; then
-            cp "docs/releases/${TAG}.md" RELEASE_NOTES.md
+            cp "docs/releases/${TAG}.md" RELEASE_NOTES_SOURCE.md
           else
             PREV_TAG="$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)"
             {
-              echo "## Changes"
-              echo
+              echo "## 新增功能"
+              echo "- 本版本包含以下更新："
               if [ -n "$PREV_TAG" ]; then
-                git log --pretty=format:"- %s (%h)" "${PREV_TAG}..${TAG}"
+                git log --pretty=format:"  - %s (%h)" "${PREV_TAG}..${TAG}"
               else
-                git log --pretty=format:"- %s (%h)" "${TAG}"
+                git log --pretty=format:"  - %s (%h)" "${TAG}"
               fi
               echo
-            } > RELEASE_NOTES.md
+              echo
+              echo "## 问题修复"
+              echo "- 详见提交记录。"
+              echo
+              echo "## 优化改进"
+              echo "- 详见提交记录。"
+            } > RELEASE_NOTES_SOURCE.md
           fi
+
+      - name: Generate formatted release notes
+        shell: bash
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          REPO: "TaoJinGe/ai-domain-miner-releases"
+        run: |
+          go run ./tools/release-notes \
+            -tag "$TAG" \
+            -repo "$REPO" \
+            -assets release \
+            -notes RELEASE_NOTES_SOURCE.md \
+            -out RELEASE_NOTES.md
 
       - name: Publish to public release repository
         env:
