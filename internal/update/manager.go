@@ -231,9 +231,26 @@ func (m *Manager) CheckOnStartup() {
 		return
 	}
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
-		defer cancel()
-		_, _ = m.Check(ctx)
+		for attempt := 1; attempt <= 3; attempt++ {
+			ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+			_, err := m.Check(ctx)
+			cancel()
+			if err == nil {
+				return
+			}
+			if attempt < 3 {
+				time.Sleep(time.Duration(attempt) * 3 * time.Second)
+			}
+		}
+		// A background network failure must not leave the UI looking like a
+		// broken update installation. Manual check still reports the error.
+		m.mu.Lock()
+		if m.release == nil && m.state == updater.StateError {
+			m.state = updater.StateIdle
+			m.lastErr = ""
+		}
+		m.mu.Unlock()
+		m.emit()
 	}()
 }
 

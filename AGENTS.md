@@ -105,9 +105,12 @@ internal/exporter/         TXT / CSV 导入导出
 internal/config/           设置、路径、JSON 持久化
 internal/credentials/      系统凭据存储
 internal/domain/           域名规范、IDN、限制校验
+internal/update/           GitHub Releases 检查、Ed25519 验签、Wails 更新器
 frontend/src/              Vue 主界面与设置
 build/                     Wails 构建配置与自有图标
 assets/logo.svg            唯一 Logo 设计源
+tools/                     Mock 服务、版本同步、Release 签名工具
+.github/workflows/         正式标签触发的发布流水线
 docs/                      README 截图、技术约束、四类索引
 ```
 
@@ -122,7 +125,16 @@ cd frontend; npm run typecheck; npm run build; cd ..
 wails3 dev
 wails3 build
 # 产物：bin/ai-domain-miner.exe
+
+# 版本与正式发布（只会由 v* 标签触发）
+go run ./tools/setversion 1.0.0
+git tag -a v1.0.1 -m "AI Domain Miner v1.0.1"
+git push origin v1.0.1
 ```
+
+发布仓库只存放二进制、SHA256SUMS.txt、`.sig` 与 Release 说明；禁止把源码、Token 或签名私钥推进公开仓库。
+更新包签名私钥只允许存在于私有源码仓库的 GitHub Actions Secret `UPDATE_SIGNING_KEY`；
+客户端固定公钥在 `internal/update/constants.go`。
 
 密钥红线：只允许 `internal/credentials` 写入 Windows Credential Manager / macOS Keychain；
 禁止出现在源码、设置 JSON、日志、ZIP 备份、导出文件或测试快照中。

@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/ed25519"
 	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,9 +17,13 @@ import (
 	githubprovider "github.com/wailsapp/wails/v3/pkg/updater/providers/github"
 )
 
-// SignedGitHubProvider uses Wails' mature GitHub Releases provider for
-// release lookup/download, then adds mandatory Ed25519 verification over the
-// SHA-256 digest. The updater itself also verifies the digest while streaming.
+const githubAPIBase = "https://api.github.com"
+
+// SignedGitHubProvider uses Wails' GitHub Releases provider for release
+// lookup/selection/streaming. All metadata and asset bytes are fetched through
+// the GitHub REST API (api.github.com) instead of browser_download_url, because
+// several networks reset direct github.com release downloads while the API and
+// its signed asset redirect work. It then adds mandatory Ed25519 verification.
 type SignedGitHubProvider struct {
 	inner  *githubprovider.Provider
 	repo   string
@@ -25,13 +31,28 @@ type SignedGitHubProvider struct {
 	client *http.Client
 }
 
+type githubAsset struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+}
+
+type githubRelease struct {
+	Assets []githubAsset `json:"assets"`
+}
+
 func NewSignedGitHubProvider(repo string, publicKey ed25519.PublicKey) (*SignedGitHubProvider, error) {
-	client := &http.Client{Timeout: 60 * time.Second}
+	// No total timeout: update archives can be large and slow links must not be
+	// cut off mid-download. Per-operation deadlines come from the caller's
+	// context; transport timeouts still fail dead connections quickly.
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.TLSHandshakeTimeout = 20 * time.Second
+	transport.ResponseHeaderTimeout = 45 * time.Second
+	transport.IdleConnTimeout = 90 * time.Second
+	client := &http.Client{Transport: transport}
 	inner, err := githubprovider.New(githubprovider.Config{
-		Repository:    repo,
-		ChecksumAsset: ChecksumAssetName,
-		AssetMatcher:  preferUpdateArchive,
-		HTTPClient:    client,
+		Repository:   repo,
+		AssetMatcher: preferUpdateArchive,
+		HTTPClient:   client,
 	})
 	if err != nil {
 		return nil, err
@@ -46,24 +67,44 @@ func (p *SignedGitHubProvider) Check(ctx context.Context, req updater.CheckReque
 	if err != nil || rel == nil {
 		return rel, err
 	}
-	if rel.Verification == nil || len(rel.Verification.Digest) == 0 {
-		return nil, fmt.Errorf("update: release %s is missing SHA256SUMS digest", rel.Version)
-	}
 	tag, _ := rel.Metadata["github.release.tag"].(string)
 	if tag == "" {
 		tag = ReleaseTagPrefix + rel.Version
 	}
-	sigURL := fmt.Sprintf("https://github.com/%s/releases/download/%s/%s.sig",
-		p.repo, url.PathEscape(tag), url.PathEscape(rel.Artifact.Filename))
-	sig, err := p.fetchSignature(ctx, sigURL)
+	assets, err := p.fetchReleaseAssets(ctx, tag)
 	if err != nil {
 		return nil, err
 	}
-	if !ed25519.Verify(p.pubKey, rel.Verification.Digest, sig) {
+	selected := findAsset(assets, rel.Artifact.Filename)
+	if selected == nil {
+		return nil, fmt.Errorf("update: selected asset %s is missing from GitHub API", rel.Artifact.Filename)
+	}
+	digest, err := p.fetchAssetDigest(ctx, assets, ChecksumAssetName, rel.Artifact.Filename)
+	if err != nil {
+		return nil, err
+	}
+	if len(digest) == 0 {
+		return nil, fmt.Errorf("update: %s has no checksum for %s", ChecksumAssetName, rel.Artifact.Filename)
+	}
+	sig, err := p.fetchAsset(ctx, assets, rel.Artifact.Filename+".sig", 1024)
+	if err != nil {
+		return nil, err
+	}
+	if !ed25519.Verify(p.pubKey, digest, sig) {
 		return nil, fmt.Errorf("update: Ed25519 signature verification failed for %s", rel.Artifact.Filename)
 	}
-	rel.Verification.SignatureAlgo = "ed25519"
-	rel.Verification.Signature = sig
+	rel.Verification = &updater.Verification{
+		DigestAlgo:    "sha256",
+		Digest:        digest,
+		SignatureAlgo: "ed25519",
+		Signature:     sig,
+	}
+	if rel.Metadata == nil {
+		rel.Metadata = map[string]any{}
+	}
+	// The Wails provider uses this metadata key in Download. Point it at the
+	// API asset endpoint so the bytes never depend on github.com's browser URL.
+	rel.Metadata["github.asset.url"] = fmt.Sprintf("%s/repos/%s/releases/assets/%d", githubAPIBase, p.repo, selected.ID)
 	return rel, nil
 }
 
@@ -71,22 +112,77 @@ func (p *SignedGitHubProvider) Download(ctx context.Context, rel *updater.Releas
 	return p.inner.Download(ctx, rel, dst, onProgress)
 }
 
-func (p *SignedGitHubProvider) fetchSignature(ctx context.Context, sigURL string) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, sigURL, nil)
+func (p *SignedGitHubProvider) fetchReleaseAssets(ctx context.Context, tag string) ([]githubAsset, error) {
+	endpoint := fmt.Sprintf("%s/repos/%s/releases/tags/%s", githubAPIBase, p.repo, url.PathEscape(tag))
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
 		return nil, err
 	}
+	req.Header.Set("Accept", "application/vnd.github+json")
 	resp, err := p.client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("update: download signature: %w", err)
+		return nil, fmt.Errorf("update: fetch release assets: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("update: signature asset unavailable (%d)", resp.StatusCode)
+		return nil, fmt.Errorf("update: GitHub release API returned %d", resp.StatusCode)
 	}
-	data, err := io.ReadAll(io.LimitReader(resp.Body, 1024))
+	var release githubRelease
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 2<<20)).Decode(&release); err != nil {
+		return nil, fmt.Errorf("update: decode release assets: %w", err)
+	}
+	return release.Assets, nil
+}
+
+func (p *SignedGitHubProvider) fetchAssetDigest(ctx context.Context, assets []githubAsset, sidecar, target string) ([]byte, error) {
+	body, err := p.fetchAsset(ctx, assets, sidecar, 1<<20)
 	if err != nil {
-		return nil, fmt.Errorf("update: read signature: %w", err)
+		return nil, err
+	}
+	for _, line := range strings.Split(string(body), "\n") {
+		fields := strings.Fields(strings.TrimSpace(line))
+		if len(fields) < 2 {
+			continue
+		}
+		name := strings.TrimPrefix(fields[len(fields)-1], "*")
+		name = strings.TrimPrefix(name, "./")
+		if name != target {
+			continue
+		}
+		digest, err := hex.DecodeString(fields[0])
+		if err != nil || len(digest) != 32 {
+			return nil, fmt.Errorf("update: malformed checksum for %s", target)
+		}
+		return digest, nil
+	}
+	return nil, nil
+}
+
+func (p *SignedGitHubProvider) fetchAsset(ctx context.Context, assets []githubAsset, name string, limit int64) ([]byte, error) {
+	asset := findAsset(assets, name)
+	if asset == nil {
+		return nil, fmt.Errorf("update: release asset %s is missing", name)
+	}
+	endpoint := fmt.Sprintf("%s/repos/%s/releases/assets/%d", githubAPIBase, p.repo, asset.ID)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/octet-stream")
+	resp, err := p.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("update: fetch asset %s: %w", name, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("update: asset %s returned HTTP %d", name, resp.StatusCode)
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, limit))
+	if err != nil {
+		return nil, fmt.Errorf("update: read asset %s: %w", name, err)
+	}
+	if name == ChecksumAssetName {
+		return data, nil
 	}
 	if len(data) == ed25519.SignatureSize {
 		return data, nil
@@ -98,7 +194,16 @@ func (p *SignedGitHubProvider) fetchSignature(ctx context.Context, sigURL string
 	if decoded, derr := decodeBase64Signature(trimmed); derr == nil {
 		return decoded, nil
 	}
-	return nil, fmt.Errorf("update: invalid signature length %d", len(data))
+	return nil, fmt.Errorf("update: invalid signature length %d for %s", len(data), name)
+}
+
+func findAsset(assets []githubAsset, name string) *githubAsset {
+	for i := range assets {
+		if assets[i].Name == name {
+			return &assets[i]
+		}
+	}
+	return nil
 }
 
 func decodeBase64Signature(data []byte) ([]byte, error) {

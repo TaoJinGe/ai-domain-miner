@@ -179,7 +179,7 @@ wails3 package
 Linux 使用 Wails 3 原生 CGO 构建（GTK4 / WebKitGTK 6.0）：
 
 ```bash
-sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev \
+sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev \
   libayatana-appindicator3-dev libx11-dev pkg-config build-essential
 wails3 build
 ```
