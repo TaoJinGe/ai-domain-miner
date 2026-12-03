@@ -58,7 +58,7 @@
 | 路径 | 说明 | 影响 |
 | --- | --- | --- |
 | `/frontend/src/components/settings/GeneralSettings.vue` | 主题、关闭/最小化、托盘休眠、开机启动 | 常规设置（FLOW_ID：AUTOSTART_001） |
-| `/frontend/src/components/settings/AliyunSettings.vue` | 阿里云 AK/Endpoint/QPS/并发/超时/测试 | 查询设置 |
+| `/frontend/src/components/settings/AliyunSettings.vue` | 阿里云 AK/Endpoint/QPS/并发/超时/测试，获取 API 与官方文档 | 查询设置（FLOW_ID：SETTINGS_ALIYUN_HELP_001） |
 | `/frontend/src/components/settings/AISettings.vue` | OpenAI Compatible 配置、模型、Token、评分复核、测试 | AI 设置 |
 | `/frontend/src/components/settings/GenerationSettings.vue` | 后缀/长度/字符限制、自定义生成/评分提示词 | 生成规则 |
 | `/frontend/src/components/settings/LimitsSettings.vue` | 扫描数/时间/高分目标/Token/错误阈值 | 运行限制 |

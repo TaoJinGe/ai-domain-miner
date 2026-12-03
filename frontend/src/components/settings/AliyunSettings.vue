@@ -7,7 +7,7 @@ defineProps<{
   secretConfigured: boolean;
   testing: boolean;
 }>();
-const emit = defineEmits<{ test: [] }>();
+const emit = defineEmits<{ test: []; "open-api": []; "open-docs": [] }>();
 </script>
 
 <template>
@@ -42,7 +42,9 @@ const emit = defineEmits<{ test: [] }>();
           <input v-model="input.clearAliyunSecret" type="checkbox" />
           <span class="check-desc">清除已保存的阿里云 Secret</span>
         </label>
-      </div>
+        <span class="form-hint">
+          还没有 AccessKey？点击下方「获取 API（AccessKey）」，在阿里云控制台创建后只填 CheckDomain 所需的最小权限密钥。
+        </span>      </div>
       <div class="field">
         <label>Endpoint</label>
         <input v-model.trim="input.settings.aliyun.endpoint" class="input" placeholder="domain.aliyuncs.com" />
@@ -66,7 +68,18 @@ const emit = defineEmits<{ test: [] }>();
       </div>
     </div>
     <div class="settings-group">
-      <button class="btn" :disabled="testing || input.settings.aliyun.provider === 'mock'" @click="emit('test')">
+      <button type="button" class="btn" @click="emit('open-api')">
+        <BaseIcon name="external" :size="14" />获取 API（AccessKey）
+      </button>
+      <button type="button" class="btn ghost" @click="emit('open-docs')">
+        <BaseIcon name="external" :size="14" />查看 CheckDomain 文档
+      </button>
+      <button
+        type="button"
+        class="btn"
+        :disabled="testing || input.settings.aliyun.provider === 'mock'"
+        @click="emit('test')"
+      >
         <BaseIcon name="refresh" :size="14" :class="{ spin: testing }" />
         {{ testing ? "测试中…" : "测试连接" }}
       </button>

@@ -96,6 +96,22 @@ async function testAliyun() {
   }
 }
 
+async function openAliyunAPI() {
+  try {
+    await Service.OpenAliyunAPI();
+  } catch (error) {
+    emit("toast", errorText(error), "error");
+  }
+}
+
+async function openAliyunDocs() {
+  try {
+    await Service.OpenAliyunAPIDocs();
+  } catch (error) {
+    emit("toast", errorText(error), "error");
+  }
+}
+
 function errorText(error: unknown): string {
   if (error instanceof Error) return error.message;
   if (typeof error === "string") return error;
@@ -143,6 +159,8 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
               :secret-configured="bootstrap?.aliyunSecretConfigured ?? false"
               :testing="testingAliyun"
               @test="testAliyun"
+              @open-api="openAliyunAPI"
+              @open-docs="openAliyunDocs"
             />
             <AISettings
               v-else-if="category === 'ai'"

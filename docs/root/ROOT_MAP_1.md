@@ -23,6 +23,7 @@
 | `/internal/app/controller.go` | 应用控制器：生命周期、托盘、窗口、休眠、退出、更新管理器装配 | 启动/关闭/休眠/单实例/更新检查（FLOW_ID：TRAY_CLOSE_HIDE_001、TRAY_SLEEP_001、APP_QUIT_001、UPDATE_CHECK_001） |
 | `/internal/app/service.go` | 绑定给前端的核心服务：设置、挖掘控制、测试连接、窗口操作 | 全部 UI 动作（FLOW_ID：SETTINGS_SAVE_001、MINER_START_001） |
 | `/internal/app/service_update.go` | 更新检查、下载安装、重启、打开发布页的绑定入口 | 软件更新（FLOW_ID：UPDATE_CHECK_001、UPDATE_INSTALL_001、UPDATE_MANUAL_DOWNLOAD_001） |
+| `/internal/app/service_links.go` | 固定官方 URL 的阿里云 AccessKey / CheckDomain 文档打开入口 | 阿里云帮助（FLOW_ID：SETTINGS_ALIYUN_HELP_001） |
 | `/internal/app/service_data.go` | 域名分页、导入导出、手动重查/重评、清理数据 | 结果表格与数据导入导出（FLOW_ID：DOMAIN_LIST_001、DATA_IMPORT_001、DATA_EXPORT_001） |
 | `/internal/app/service_backup.go` | 完整备份/恢复的 UI 服务入口 | 备份恢复（FLOW_ID：DATA_BACKUP_001、DATA_RESTORE_001） |
 | `/internal/app/dto.go` | 前端绑定 DTO：Bootstrap/SettingsInput/导入导出结果 | 前后端契约 |

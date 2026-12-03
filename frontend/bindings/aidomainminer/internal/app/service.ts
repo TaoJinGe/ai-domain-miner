@@ -90,6 +90,14 @@ export function MinimiseWindow(): $CancellablePromise<void> {
     return $Call.ByID(2001467138);
 }
 
+export function OpenAliyunAPI(): $CancellablePromise<void> {
+    return $Call.ByID(1726968201);
+}
+
+export function OpenAliyunAPIDocs(): $CancellablePromise<void> {
+    return $Call.ByID(3252012582);
+}
+
 export function OpenDataFolder(): $CancellablePromise<void> {
     return $Call.ByID(199490707);
 }

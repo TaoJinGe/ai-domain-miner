@@ -60,6 +60,21 @@
 - 风险等级：中（影响评分有效性）
 - 验证方式：修改提示词后旧评分显示「旧」；改回原提示词并开始/继续后恢复有效；历史版本可查
 
+## FLOW_ID：SETTINGS_ALIYUN_HELP_001
+
+- 功能名称：从设置页获取阿里云 API 凭证与查看官方文档
+- 入口页面：设置 → 阿里云 API
+- 触发点：「获取 API（AccessKey）」/「查看 CheckDomain 文档」
+- 前端文件：`frontend/src/components/settings/AliyunSettings.vue`、`SettingsDialog.vue`
+- 前端函数或事件：`open-api`、`open-docs` → `Service.OpenAliyunAPI`、`Service.OpenAliyunAPIDocs`
+- API/后端入口：Wails binding `Service.OpenAliyunAPI`、`Service.OpenAliyunAPIDocs`
+- 后端核心文件：`internal/app/service_links.go`
+- 数据影响：无；不写设置、不访问数据库、不读取密钥
+- 状态变化：无；仅调用系统默认浏览器打开固定官方 HTTPS 地址
+- 关联功能：SETTINGS_SAVE_001、SETTINGS_TEST_ALIYUN_001
+- 风险等级：低（固定官方域名，不接受前端传入任意 URL）
+- 验证方式：点击两个按钮分别打开阿里云 AccessKey 管理页和 CheckDomain 文档；无网络/浏览器异常时显示错误提示
+
 ## FLOW_ID：AUTOSTART_001
 
 - 功能名称：开机启动与静默启动配置

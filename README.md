@@ -10,6 +10,7 @@
 - **自然语言挖掘**：AI 按业务定位、受众、行业词、缩写、品牌风格与硬性限制批量生成域名。
 - **Go 后端强校验**：小写化、空格清理、后缀规范化、IDN → Punycode、长度/字符限制、永久去重。
 - **阿里云 CheckDomain**：官方 Go SDK，Worker Pool、统一限流、网络重试与指数退避；区分可注册、已注册、保留、溢价、查询失败、未知。
+- **API 获取入口**：阿里云设置页可一键打开 AccessKey 管理页和 CheckDomain 官方文档，不需要手工搜索链接。
 - **只评分可注册域名**：0–10 分、保留一位小数，返回中文含义、推荐理由、潜在缺点；可开启独立二次复核。
 - **持续自动循环**：生成 → 校验 → 查询 → 评分 → 下一轮。连续低命中时自动更换命名方向。
 - **大数据表格**：SQLite 分页、七类标签、排序、搜索、评分/长度/状态筛选、多选、批量复制/导出/重查/重评。
@@ -127,14 +128,14 @@ wails3 package INSTALL_SCOPE=machine
 当前应用版本从仓库根目录的 `VERSION` 文件嵌入，打包元数据由以下命令同步：
 
 ```powershell
-go run ./tools/setversion 1.0.1
+go run ./tools/setversion 1.0.2
 ```
 
 正式发布只由标签触发，普通代码推送不会产生版本：
 
 ```powershell
-git tag -a v1.0.1 -m "AI Domain Miner v1.0.1"
-git push origin v1.0.1
+git tag -a v1.0.2 -m "AI Domain Miner v1.0.2"
+git push origin v1.0.2
 ```
 
 GitHub Actions 会完成：
@@ -150,7 +151,8 @@ Release 页面由 `tools/release-notes` 生成：读取 `docs/releases/<tag>.md`
 发布仓库：https://github.com/TaoJinGe/ai-domain-miner-releases
 
 - 首个正式版本：https://github.com/TaoJinGe/ai-domain-miner-releases/releases/tag/v1.0.0
-- 当前推荐版本：https://github.com/TaoJinGe/ai-domain-miner-releases/releases/tag/v1.0.1
+- v1.0.1 更新通道修复：https://github.com/TaoJinGe/ai-domain-miner-releases/releases/tag/v1.0.1
+- 当前推荐版本：https://github.com/TaoJinGe/ai-domain-miner-releases/releases/tag/v1.0.2
 
 源码仓库保持私有。公开仓库只放二进制、校验和与更新信息，不含源码、Token 或签名私钥。
 
@@ -278,9 +280,10 @@ node tools/mock-ai-server.mjs
 | 开机启动 | 测试启用后注册表项含 `--silent`；关闭后删除；默认关闭 |
 | 单实例 | 第二次启动退出，第一实例窗口被唤醒 |
 | 外部 API | 无真实密钥，未据此伪造真实注册状态；真实 Aliyun/AI 入口保留 |
-| GitHub Release | v1.0.0 / v1.0.1 标签触发 Actions，Windows x64/ARM64、macOS Universal、Linux x64 构建与公开 Release 发布 |
+| GitHub Release | v1.0.0 / v1.0.1 / v1.0.2 标签触发 Actions，Windows x64/ARM64、macOS Universal、Linux x64 构建与公开 Release 发布 |
 | 软件内更新 | v0.9.0 测试客户端检查到 v1.0.1 → 下载进度 → SHA-256/Ed25519 校验 → 重启替换；替换文件哈希与 Release 内 EXE 一致，prompt/设置/标记文件保留 |
 | 手动覆盖安装 | v1.0.0/v1.0.1 NSIS 安装包静默安装退出码 0；启动成功，`%APPDATA%\AIDomainMiner` 数据库标记与提示词保留 |
+| 阿里云 API 入口 | v1.0.2 设置页按钮分别打开阿里云 AccessKey 管理页和 CheckDomain 文档，系统默认浏览器实测成功 |
 | macOS | GitHub Actions macOS 15 Universal 构建成功；未在实体 Mac 上人工验证 |
 | Linux | GitHub Actions Ubuntu 24.04 GTK4 构建成功；未在实体 Linux 发行版上人工验证 |
 
@@ -294,7 +297,7 @@ node tools/mock-ai-server.mjs
 
 | 指标 | 实测值 | 说明 |
 | --- | --- | --- |
-| EXE 体积 | **约 21.3 MB**（v1.0.1） | 含前端资源、SQLite 驱动、图标；不含 WebView2 Runtime |
+| EXE 体积 | **约 21.3 MB**（v1.0.2） | 含前端资源、SQLite 驱动、图标；不含 WebView2 Runtime |
 | 主进程空闲内存 | **约 32 MB** WorkingSet | 只有 Go 主进程 |
 | 主界面总内存 | **约 338 MB** WorkingSet（主进程 + 6 个 WebView2 子进程） | 未达到 150 MB 目标；主要为 WebView2 多进程开销，未牺牲稳定性 |
 | 空闲 CPU | **约 0.3%**（10 秒采样） | WebView2 + 应用合计 |
