@@ -250,7 +250,7 @@ function errorText(error: unknown): string {
           @stop="stopMining"
         />
         <StatsBar :stats="stats" :state="state" />
-        <ResultsPanel :stats="stats" :refresh-key="statsKey" @toast="pushToast" />
+        <ResultsPanel :stats="stats" :state="state" :refresh-key="statsKey" @toast="pushToast" />
       </main>
       <StatusBar :bootstrap="bootstrap" :state="state" :stats="stats" />
     </template>

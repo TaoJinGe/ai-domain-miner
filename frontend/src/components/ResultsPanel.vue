@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { Service, type Domain, type ExportResult, type Stats } from "../api";
+import { Service, type Domain, type ExportResult, type Snapshot, type Stats } from "../api";
 import type { SortKey, TabKey, TableQuery } from "../types/ui";
 import BatchBar from "./BatchBar.vue";
 import BaseIcon from "./BaseIcon.vue";
 import DomainTable from "./DomainTable.vue";
 import FilterBar from "./FilterBar.vue";
+import LiveActivity from "./LiveActivity.vue";
 import PaginationBar from "./PaginationBar.vue";
 import ResultsTabs from "./ResultsTabs.vue";
 
 const props = defineProps<{
   stats: Stats | null;
+  state: Snapshot | null;
   refreshKey: string;
 }>();
 const emit = defineEmits<{
@@ -291,7 +293,8 @@ function errorText(error: unknown): string {
       <button class="btn small" :disabled="actionBusy" @click="requeryAll">
         <BaseIcon name="refresh" :size="13" />重复检测全部
       </button>
-      <span class="hint" style="color: var(--muted); font-size: 12px">打分只针对可注册且未评分的域名；重复检测会重新查询全部</span>
+      <span class="hint" style="color: var(--muted); font-size: 12px">打分只针对可注册且未评分的域名</span>
+      <LiveActivity :state="state" :busy="actionBusy" />
     </div>
     <FilterBar :query="query" @update="updateQuery" @reset="resetFilters" />
     <BatchBar
