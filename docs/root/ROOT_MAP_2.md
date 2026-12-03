@@ -91,7 +91,7 @@
 | `/build/windows/wails.exe.manifest` | Windows 清单、DPI、普通权限 | Windows 启动 |
 | `/build/windows/icon.ico` | EXE/安装包图标（由 Logo 生成） | 图标 |
 | `/build/windows/nsis/` | NSIS 安装包脚本（Wails 备用） | 安装包 |
-| `/build/windows/inno/` | Inno Setup 6 正式安装包脚本、中文语言包与向导图片 | Windows 安装包 |
+| `/build/windows/inno/` | Inno Setup 6 正式安装包脚本、中英双语语言配置与向导图片 | Windows 安装包 |
 | `/build/windows/msix/` | MSIX 清单模板 | MSIX 打包 |
 | `/build/darwin/` | macOS Info.plist、icons.icns、打包任务 | macOS 构建（未人工实测） |
 | `/build/linux/` | Linux AppImage/deb/rpm 任务、桌面文件 | Linux 构建（CI 构建） |
