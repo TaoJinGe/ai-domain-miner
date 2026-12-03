@@ -85,7 +85,7 @@
 | `/internal/exporter/` | TXT/CSV 导入导出目录 | 数据迁移 |
 | `/internal/assets/` | 嵌入图标目录 | 程序/托盘图标 |
 | `/internal/update/` | Wails v3 更新管理器、公开 GitHub Releases Provider、Ed25519 验签 | 软件更新（FLOW_ID：UPDATE_CHECK_001、UPDATE_INSTALL_001） |
-| `/internal/update/constants.go` | release-only 仓库、发布页、校验文件名与固定公钥 | 更新源与信任根 |
+| `/internal/update/constants.go` | 源码/发布仓库、发布页、校验文件名与固定公钥 | 更新源与信任根 |
 | `/internal/update/manager.go` | 更新状态机、事件、启动自动检查、下载/重启 | 更新（FLOW_ID：UPDATE_CHECK_001、UPDATE_INSTALL_001） |
 | `/internal/update/provider.go` | GitHub Provider 封装、平台/架构匹配、签名 fail-closed | 更新包选择与校验 |
 | `/internal/update/status.go` | 前端更新状态 DTO | 设置页更新模块 |

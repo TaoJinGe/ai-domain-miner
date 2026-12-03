@@ -55,7 +55,7 @@
 - API/后端入口：GitHub Actions、GitHub Releases API
 - 后端核心文件：`.github/workflows/release.yml`、`tools/setversion/main.go`、`tools/release-manifest/main.go`、`tools/release-notes/main.go`、`build/*/Taskfile.yml`
 - 数据影响：无用户数据；生成 Windows x64/ARM64、macOS Universal、Linux x64 产物，`SHA256SUMS.txt` 与 `.sig`
-- 状态变化：源码 tag → 构建 → 校验 → 公开 release-only 仓库 Release；页面由实际 Assets 自动生成
+- 状态变化：源码 tag → 构建 → 校验 → 公开源码仓库 Release；页面由实际 Assets 自动生成
 - 关联功能：BUILD_PACKAGE_001、UPDATE_CHECK_001
 - 风险等级：高（公开分发、签名密钥、发布权限）
 - 验证方式：Actions 全部成功；公开 Release 含安装包、更新包、校验和、签名；页面只链接实际 Assets；客户端能检测到该版本；普通 push 不触发 Release
