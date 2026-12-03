@@ -85,6 +85,28 @@ func TestGenerateHTTP(t *testing.T) {
 	}
 }
 
+func TestConnectionAcceptsEmptyFinalContent(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if body["max_tokens"].(float64) < 128 {
+			t.Errorf("test request max_tokens too small: %v", body["max_tokens"])
+		}
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"","reasoning_content":"thinking"}}]}`))
+	}))
+	defer server.Close()
+
+	cfg := config.Defaults().AI
+	cfg.BaseURL = server.URL
+	cfg.GenerateModel = "MiniMax-M3.1-Flash"
+	cfg.TimeoutSec = 5
+	client := NewClient(cfg, "secret-key")
+	defer client.Close()
+	if err := client.Test(context.Background()); err != nil {
+		t.Fatalf("expected connectivity test to accept empty content: %v", err)
+	}
+}
+
 func TestGenerateHTTPAuthFatal(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusUnauthorized)

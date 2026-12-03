@@ -185,6 +185,54 @@ func friendlyNetError(err error) string {
 }
 
 func (c *Client) Test(ctx context.Context) error {
-	_, _, err := c.chat(ctx, c.cfg.GenerateModelName(), "You are a connection test. Reply with the single word OK.", "ping", 8)
-	return err
+	if strings.TrimSpace(c.apiKey) == "" {
+		return newError(401, "missing_key", "尚未配置 AI API Key，请在设置中填写")
+	}
+	body, err := json.Marshal(chatRequest{
+		Model: c.cfg.GenerateModelName(),
+		Messages: []chatMessage{
+			{Role: "system", Content: "You are a connection test. Reply with OK."},
+			{Role: "user", Content: "ping"},
+		},
+		Temperature: c.cfg.Temperature,
+		MaxTokens:   256,
+	})
+	if err != nil {
+		return err
+	}
+	endpoint := strings.TrimRight(c.cfg.BaseURL, "/") + "/chat/completions"
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+c.apiKey)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return &Error{Message: friendlyNetError(err), Retryable: true}
+	}
+	defer resp.Body.Close()
+	payload, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
+	if err != nil {
+		return newError(resp.StatusCode, "read", "读取 AI 响应失败")
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return parseAPIError(resp.StatusCode, payload)
+	}
+	var parsed chatResponse
+	if err := json.Unmarshal(payload, &parsed); err != nil {
+		return newError(resp.StatusCode, "bad_json", "AI 返回了无法解析的响应")
+	}
+	if parsed.Error != nil {
+		return newError(resp.StatusCode, "api_error", parsed.Error.Message)
+	}
+	if len(parsed.Choices) == 0 {
+		return newError(resp.StatusCode, "empty", "AI 未返回任何内容")
+	}
+	// MiniMax M3.x counts reasoning tokens against max_tokens; a successful
+	// response with empty final content still proves the connection works.
+	return nil
 }

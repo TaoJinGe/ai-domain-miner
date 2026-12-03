@@ -63,9 +63,8 @@ async function save() {
   saving.value = true;
   try {
     await Service.SaveSettings(draft.value);
-    emit("toast", "设置已保存", "success");
+    emit("toast", "设置已保存，可以继续测试连接", "success");
     emit("saved");
-    emit("close");
   } catch (error) {
     emit("toast", errorText(error), "error");
   } finally {
@@ -253,7 +252,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
           </div>
         </div>
         <div class="dialog-foot">
-          <span class="hint">部分 API 设置变更会暂停当前任务，继续后使用新配置运行。</span>
+          <span class="hint">保存后窗口保持打开，可继续测试连接；部分 API 设置变更会暂停当前任务。</span>
           <div class="spacer"></div>
           <button class="btn" :disabled="saving" @click="emit('close')">取消</button>
           <button class="btn primary" :disabled="saving" @click="save">
