@@ -13,6 +13,7 @@ const emit = defineEmits<{
   toast: [message: string, kind: "success" | "error" | "warning" | "info"];
 }>();
 const working = ref(false);
+const minScore = ref(Number(localStorage.getItem("minDetectScore") ?? "7"));
 
 function errorText(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -24,7 +25,7 @@ async function scoreAllAvailable() {
   working.value = true;
   try {
     const count = await Service.RescoreAllAvailable();
-    emit("toast", `已加入批量打分：${count} 个可注册且未评分的域名`, "success");
+    emit("toast", `已加入批量打分：${count} 个未评分域名`, "success");
   } catch (error) {
     emit("toast", errorText(error), "error");
   } finally {
@@ -43,6 +44,21 @@ async function requeryAll() {
     working.value = false;
   }
 }
+
+async function startScanAbove() {
+  working.value = true;
+  try {
+    const value = Math.max(0, Math.min(10, Number(minScore.value) || 0));
+    minScore.value = value;
+    localStorage.setItem("minDetectScore", String(value));
+    await Service.StartScanningAbove(value);
+    emit("toast", `开始检测分数 ≥ ${value.toFixed(1)} 的待测域名`, "success");
+  } catch (error) {
+    emit("toast", errorText(error), "error");
+  } finally {
+    working.value = false;
+  }
+}
 </script>
 
 <template>
@@ -52,6 +68,13 @@ async function requeryAll() {
     </button>
     <button class="btn small" :disabled="busy || working" @click="requeryAll">
       <BaseIcon name="refresh" :size="13" />重复检测全部
+    </button>
+    <span class="score-filter">
+      检测分数≥
+      <input v-model.number="minScore" type="number" min="0" max="10" step="0.1" />
+    </span>
+    <button class="btn small" :disabled="busy || working" @click="startScanAbove">
+      <BaseIcon name="play" :size="12" />按分数检测
     </button>
     <ClearTableButton :disabled="state?.status === 'running' || working" />
     <LiveActivity :state="state" :busy="busy || working" />
@@ -66,5 +89,22 @@ async function requeryAll() {
   padding: 8px 10px;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
+}
+.score-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.score-filter input {
+  width: 52px;
+  padding: 4px 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
 }
 </style>

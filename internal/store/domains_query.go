@@ -125,7 +125,7 @@ func buildWhere(q DomainQuery) (string, []any) {
 	case TabPending:
 		conds = append(conds, "status = 'pending'")
 	case TabUnscored:
-		conds = append(conds, "registrable = 1 AND score IS NULL")
+		conds = append(conds, "score IS NULL")
 	case TabFailed:
 		conds = append(conds, "status IN ('failed','unknown')")
 	}
@@ -196,7 +196,7 @@ func (d *DB) IDsForScoring(ctx context.Context, limit int) ([]int64, error) {
 		limit = 200
 	}
 	rows, err := d.sql.QueryContext(ctx, `SELECT id FROM domains
-		WHERE registrable = 1 AND score IS NULL ORDER BY generated_at DESC LIMIT ?`, limit)
+		WHERE score IS NULL ORDER BY generated_at DESC LIMIT ?`, limit)
 	if err != nil {
 		return nil, err
 	}

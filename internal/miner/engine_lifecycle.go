@@ -80,7 +80,11 @@ func (e *Engine) StartGeneration(prompt string) error {
 }
 
 func (e *Engine) StartScanning() error {
-	return e.startScanMode()
+	return e.startScanMode(0)
+}
+
+func (e *Engine) StartScanningAbove(minScore float64) error {
+	return e.startScanMode(minScore)
 }
 
 func (e *Engine) Resume() error {
@@ -136,6 +140,7 @@ func (e *Engine) startMode(prompt string, mode string, reset bool) error {
 	old := e.providers
 	e.providers = providers
 	e.mode = mode
+	e.scanMinScore = 0
 	if providers.Checker != nil {
 		e.provider = providers.Checker.Mode()
 	} else {

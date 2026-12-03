@@ -89,6 +89,7 @@ type Engine struct {
 	lastMsg                                  string
 	reasoning                                string
 	reasoningAt                              time.Time
+	scanMinScore                             float64
 	provider                                 string
 	qps                                      float64
 	styleHint                                string
@@ -204,4 +205,10 @@ func (e *Engine) currentMode() string {
 		return ModeMining
 	}
 	return e.mode
+}
+
+func (e *Engine) currentScanMinScore() float64 {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.scanMinScore
 }

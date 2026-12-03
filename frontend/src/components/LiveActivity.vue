@@ -52,11 +52,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="active" class="live-activity" title="AI 思考与进度">
+  <div class="live-activity" :class="{ idle: !active }" title="AI 思考与进度">
     <span class="live-dot"></span>
-    <span class="live-label">AI 思考</span>
-    <span class="live-text">{{ text }}</span>
-    <span class="live-time">{{ elapsed }}s</span>
+    <span class="live-label">{{ active ? "AI 思考" : "AI 思考区" }}</span>
+    <span class="live-text">{{ active ? text : "等待任务…" }}</span>
+    <span v-if="active" class="live-time">{{ elapsed }}s</span>
   </div>
 </template>
 
@@ -66,12 +66,19 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   gap: 6px;
   width: min(48%, 620px);
+  height: 50px;
   margin-left: auto;
   padding: 5px 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--surface-alt, var(--surface));
   overflow: hidden;
+}
+.live-activity.idle {
+  opacity: 0.55;
+}
+.live-activity.idle .live-dot {
+  animation: none;
 }
 .live-dot {
   width: 7px;

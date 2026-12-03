@@ -127,7 +127,7 @@ func (e *Engine) Rescore(ctx context.Context, ids []int64) error {
 	}
 	if len(items) == 0 {
 		providers.AI.Close()
-		return fmt.Errorf("所选域名不是可注册状态，无法评分")
+		return fmt.Errorf("所选域名都已有评分或已不存在")
 	}
 	e.mu.Lock()
 	e.phase = PhaseScoring

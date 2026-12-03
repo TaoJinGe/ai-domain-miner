@@ -8,8 +8,8 @@ import (
 	"aidomainminer/internal/logging"
 )
 
-func (e *Engine) startScanMode() error {
-	logging.Infof("engine start mode=%s", ModeScan)
+func (e *Engine) startScanMode(minScore float64) error {
+	logging.Infof("engine start mode=%s min_score=%.1f", ModeScan, minScore)
 	e.mu.Lock()
 	if e.status == StatusRunning {
 		e.mu.Unlock()
@@ -33,6 +33,7 @@ func (e *Engine) startScanMode() error {
 	old := e.providers
 	e.providers = providers
 	e.mode = ModeScan
+	e.scanMinScore = minScore
 	e.provider = providers.Checker.Mode()
 	e.qps = e.cfg.Get().Aliyun.QPS
 	e.errors = 0

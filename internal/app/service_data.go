@@ -38,8 +38,8 @@ func (s *Service) RescoreDomains(ids []int64) error {
 	return s.controller.Engine.Rescore(context.Background(), ids)
 }
 
-// RescoreAllAvailable scores every registrable domain that does not have a
-// score yet. It never sends non-registrable domains to the AI.
+// RescoreAllAvailable scores every domain that does not have a score yet.
+// Scoring can happen before detection; registrability is not required.
 func (s *Service) RescoreAllAvailable() (int, error) {
 	ids, err := s.controller.DB.IDsForScoring(context.Background(), 200)
 	if err != nil {

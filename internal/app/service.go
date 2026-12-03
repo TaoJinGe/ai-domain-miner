@@ -210,6 +210,17 @@ func (s *Service) StartScanning() error {
 	return s.controller.Engine.StartScanning()
 }
 
+func (s *Service) StartScanningAbove(minScore float64) error {
+	if minScore < 0 {
+		minScore = 0
+	}
+	if minScore > 10 {
+		minScore = 10
+	}
+	logging.Infof("scan start min_score=%.1f", minScore)
+	return s.controller.Engine.StartScanningAbove(minScore)
+}
+
 func (s *Service) PauseMining() {
 	logging.Infof("mining pause requested")
 	s.controller.Engine.Pause("已手动暂停")

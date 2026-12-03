@@ -13,7 +13,7 @@ func (d *DB) Stats(ctx context.Context) (Stats, error) {
 		COALESCE(SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN status IN ('registered','reserved') THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN registrable=1 THEN 1 ELSE 0 END),0),
-		COALESCE(SUM(CASE WHEN registrable=1 AND score IS NULL THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN score IS NULL THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN score IS NOT NULL THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN score >= 9 THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN status IN ('failed','unknown') THEN 1 ELSE 0 END),0),

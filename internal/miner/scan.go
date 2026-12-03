@@ -43,7 +43,7 @@ func (e *Engine) scanQueue(ctx context.Context) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		items, err := e.db.PendingForScan(ctx, batchSize)
+		items, err := e.db.PendingForScanAbove(ctx, batchSize, e.currentScanMinScore())
 		if err != nil {
 			return err
 		}

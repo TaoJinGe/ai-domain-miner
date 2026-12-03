@@ -151,8 +151,8 @@ export function RequeryDomains(ids: number[] | null): $CancellablePromise<void> 
 }
 
 /**
- * RescoreAllAvailable scores every registrable domain that does not have a
- * score yet. It never sends non-registrable domains to the AI.
+ * RescoreAllAvailable scores every domain that does not have a score yet.
+ * Scoring can happen before detection; registrability is not required.
  */
 export function RescoreAllAvailable(): $CancellablePromise<number> {
     return $Call.ByID(15794018);
@@ -196,6 +196,10 @@ export function StartMining(prompt: string): $CancellablePromise<void> {
 
 export function StartScanning(): $CancellablePromise<void> {
     return $Call.ByID(1298246922);
+}
+
+export function StartScanningAbove(minScore: number): $CancellablePromise<void> {
+    return $Call.ByID(3941445035, minScore);
 }
 
 export function StopMining(): $CancellablePromise<void> {
