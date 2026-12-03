@@ -9,6 +9,6 @@
 
 ## 边界
 
-- 只访问公开的 `TaoJinGe/ai-domain-miner-releases`，不携带 GitHub Token。
+- 只访问公开的 `TaoJinGe/ai-domain-miner`，不携带 GitHub Token。
 - 只接受 `/releases/latest` 正式版本，不读取预发布。
 - 私钥只存在于私有源码仓库的 GitHub Actions Secret，不进入客户端、设置、日志或公开仓库。

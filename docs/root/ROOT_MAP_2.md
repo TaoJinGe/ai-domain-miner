@@ -87,7 +87,7 @@
 | `/build/config.yml` | Wails 产品信息、版本、开发服务器配置 | 构建/安装包 |
 | `/build/Taskfile.yml` | 通用构建、依赖安装、绑定生成、图标生成 | 构建流程 |
 | `/build/windows/Taskfile.yml` | Windows 原生构建、syso、NSIS/MSIX | Windows 构建 |
-| `/build/windows/info.json` | EXE 版本资源（当前 1.0.3） | 文件属性 |
+| `/build/windows/info.json` | EXE 版本资源（当前 1.0.4） | 文件属性 |
 | `/build/windows/wails.exe.manifest` | Windows 清单、DPI、普通权限 | Windows 启动 |
 | `/build/windows/icon.ico` | EXE/安装包图标（由 Logo 生成） | 图标 |
 | `/build/windows/nsis/` | NSIS 安装包脚本 | 安装包 |
@@ -104,7 +104,10 @@
 | `/tools/release-manifest/` | 生成 SHA256SUMS.txt 与更新包 Ed25519 签名 | 发布 |
 | `/tools/release-notes/` | 从版本说明与实际 Assets 生成中文 Release 页（折叠日志 + 分类下载） | 发布页面 |
 | `/tools/setversion/` | 同步 VERSION、构建元数据与 macOS plist 版本 | 发布 |
-| `/docs/releases/` | 各正式版本的发布说明 | Release 页面内容 |
+| `/docs/releases/` | 各正式版本的发布说明源文件 | Release 页面内容 |
+| `/README.en.md` | English README | 多语言介绍 |
+| `/README.ja.md` | 日本語 README | 多语言介绍 |
+| `/README.zh-TW.md` | 繁體中文 README | 多语言介绍 |
 | `/docs/screenshot-main.png` | README 主界面截图 | 文档 |
 | `/docs/PROJECT_AGENTS.md` | 项目技术栈、命令、红线 | 后续 AI 开发 |
 | `/docs/root/` | 一级文件索引（本文件） | 导航 |

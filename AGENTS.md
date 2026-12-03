@@ -127,13 +127,14 @@ wails3 build
 # 产物：bin/ai-domain-miner.exe
 
 # 版本与正式发布（只会由 v* 标签触发）
-go run ./tools/setversion 1.0.3
-git tag -a v1.0.3 -m "AI Domain Miner v1.0.3"
-git push origin v1.0.3
+go run ./tools/setversion 1.0.4
+git tag -a v1.0.4 -m "AI Domain Miner v1.0.4"
+git push origin v1.0.4
 ```
 
-发布仓库只存放二进制、SHA256SUMS.txt、`.sig` 与 Release 说明；禁止把源码、Token 或签名私钥推进公开仓库。
-更新包签名私钥只允许存在于私有源码仓库的 GitHub Actions Secret `UPDATE_SIGNING_KEY`；
+源码与 Releases 合并为公开仓库；Release 资产只存放二进制、SHA256SUMS.txt、`.sig` 与发布说明。
+禁止把 GitHub Token、签名私钥、数据库、日志或测试数据写入源码、Release 资产或更新包。
+更新包签名私钥只允许存在于 GitHub Actions Secret `UPDATE_SIGNING_KEY`；
 客户端固定公钥在 `internal/update/constants.go`。
 Release 说明源文件 `docs/releases/<tag>.md` 必须包含「新增功能 / 问题修复 / 优化改进」三个二级标题；
 页面由 `tools/release-notes` 根据实际 Assets 生成，下载链接不得手工编造。

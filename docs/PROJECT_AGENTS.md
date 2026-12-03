@@ -75,9 +75,9 @@ wails3 build
 wails3 package
 
 # 正式发布：同步版本，推送 v* 标签，Actions 构建并发布到公开 release 仓库
-go run ./tools/setversion 1.0.3
-git tag -a v1.0.3 -m "AI Domain Miner v1.0.3"
-git push origin v1.0.3
+go run ./tools/setversion 1.0.4
+git tag -a v1.0.4 -m "AI Domain Miner v1.0.4"
+git push origin v1.0.4
 ```
 
 Windows 使用 `CGO_ENABLED=0`，不要求 gcc。macOS/Linux 由 GitHub Actions 原生构建；
@@ -85,7 +85,7 @@ Windows 使用 `CGO_ENABLED=0`，不要求 gcc。macOS/Linux 由 GitHub Actions 
 
 ## 五、发布与更新红线
 
-- 源码仓库私有；公开仓库 `TaoJinGe/ai-domain-miner-releases` 只放二进制、`SHA256SUMS.txt`、`.sig` 与 Release 说明。
+- 源码仓库与 Releases 合并为公开仓库 `TaoJinGe/ai-domain-miner`；Release 资产包含二进制、`SHA256SUMS.txt`、`.sig` 与说明，源码公开但不得包含 Token 或签名私钥。
 - 普通 push 不发布；只有 `v*` 标签或手动 workflow 触发正式版本。
 - 更新签名私钥只存在于私有仓库 Secret `UPDATE_SIGNING_KEY`；客户端只固定公钥。
 - 客户端只查询 `/releases/latest` 正式版本，不读取预发布。

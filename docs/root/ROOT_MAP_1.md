@@ -10,6 +10,10 @@
 | `/main.go` | Wails 3 应用入口：创建 Controller、注册单实例/窗口/服务、嵌入前端资源 | 启动、单实例、资源嵌入（FLOW_ID：APP_SINGLE_INSTANCE_001） |
 | `/go.mod` | Go 模块与固定依赖版本 | 所有后端构建 |
 | `/go.sum` | Go 依赖校验和，自动生成 | 依赖一致性 |
+| `/README.md` | 默认简体中文项目介绍、构建/下载/安全说明 | 仓库首页 |
+| `/README.en.md` | English introduction with language switcher | 仓库首页 |
+| `/README.ja.md` | 日本語介绍 | 仓库首页 |
+| `/README.zh-TW.md` | 繁體中文介紹 | 仓库首页 |
 | `/VERSION` | 应用语义化版本，编译时嵌入 | 版本显示、更新检查、发布 |
 | `/Taskfile.yml` | Wails 构建/运行/打包任务入口 | Windows/macOS/Linux 构建 |
 | `/build/` | Wails 平台构建配置、图标、安装包脚本 | 构建、安装包、图标（FLOW_ID：BUILD_PACKAGE_001） |

@@ -6,10 +6,9 @@ import (
 )
 
 const (
-	// ReleaseRepository is the public release-only repository. It must never
-	// contain source code, tokens or private keys.
-	ReleaseRepository = "TaoJinGe/ai-domain-miner-releases"
-	ReleasePageURL    = "https://github.com/TaoJinGe/ai-domain-miner-releases/releases/latest"
+	// ReleaseRepository is the public source-and-release repository.
+	ReleaseRepository = "TaoJinGe/ai-domain-miner"
+	ReleasePageURL    = "https://github.com/TaoJinGe/ai-domain-miner/releases/latest"
 	ReleaseTagPrefix  = "v"
 	ChecksumAssetName = "SHA256SUMS.txt"
 )

@@ -12,7 +12,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: release-${{ github.ref }}
@@ -22,7 +22,7 @@ env:
   GO_VERSION: "1.26.x"
   NODE_VERSION: "24"
   WAILS_VERSION: "v3.0.0"
-  RELEASE_REPO: "TaoJinGe/ai-domain-miner-releases"
+  RELEASE_REPO: ${{ github.repository }}
 
 jobs:
   prepare:
@@ -211,7 +211,7 @@ jobs:
         shell: bash
         env:
           TAG: ${{ needs.prepare.outputs.tag }}
-          REPO: "TaoJinGe/ai-domain-miner-releases"
+          REPO: ${{ github.repository }}
         run: |
           go run ./tools/release-notes \
             -tag "$TAG" \
@@ -220,11 +220,11 @@ jobs:
             -notes RELEASE_NOTES_SOURCE.md \
             -out RELEASE_NOTES.md
 
-      - name: Publish to public release repository
+      - name: Publish release
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.prepare.outputs.tag }}
-          REPO: "TaoJinGe/ai-domain-miner-releases"
+          REPO: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail

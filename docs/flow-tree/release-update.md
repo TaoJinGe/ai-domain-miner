@@ -43,7 +43,7 @@
 - 状态变化：无
 - 关联功能：UPDATE_CHECK_001
 - 风险等级：低（用户自行下载安装）
-- 验证方式：点击后打开 `https://github.com/TaoJinGe/ai-domain-miner-releases/releases/latest`
+- 验证方式：点击后打开 `https://github.com/TaoJinGe/ai-domain-miner/releases/latest`
 
 ## FLOW_ID：RELEASE_PUBLISH_001
 

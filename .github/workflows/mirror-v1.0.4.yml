@@ -1,0 +1,37 @@
+name: Mirror v1.0.4 transition
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download v1.0.4 from source repository
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p assets
+          gh release download v1.0.4 \
+            --repo "${{ github.repository }}" \
+            --dir assets \
+            --clobber
+          gh release view v1.0.4 \
+            --repo "${{ github.repository }}" \
+            --json body --jq .body > release-notes.md
+
+      - name: Publish transition release to old feed
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN }}
+          OLD_REPO: "TaoJinGe/ai-domain-miner-releases"
+        run: |
+          gh release create v1.0.4 \
+            --repo "$OLD_REPO" \
+            --title "AI 域名挖掘器 v1.0.4（迁移到源码仓库）" \
+            --notes-file release-notes.md \
+            --draft
+          gh release upload v1.0.4 assets/* --repo "$OLD_REPO" --clobber
+          gh release edit v1.0.4 --repo "$OLD_REPO" --draft=false --latest

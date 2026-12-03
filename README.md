@@ -1,5 +1,14 @@
 # AI 域名挖掘器 / AI Domain Miner
 
+<p align="center">
+  <strong>简体中文（默认）</strong> ·
+  <a href="README.en.md">English</a> ·
+  <a href="README.ja.md">日本語</a> ·
+  <a href="README.zh-TW.md">繁體中文</a>
+</p>
+
+> 默认文档语言：**简体中文**。其他语言为翻译版本，如有差异以中文说明为准。
+
 > 输入一段自然语言需求，持续生成域名、调用阿里云 CheckDomain 批量查询可注册状态，并用 AI 严格评分。
 > 本地 SQLite 永久去重，支持暂停/继续、托盘休眠、导入导出与完整备份恢复。
 
@@ -129,14 +138,14 @@ wails3 package INSTALL_SCOPE=machine
 当前应用版本从仓库根目录的 `VERSION` 文件嵌入，打包元数据由以下命令同步：
 
 ```powershell
-go run ./tools/setversion 1.0.3
+go run ./tools/setversion 1.0.4
 ```
 
 正式发布只由标签触发，普通代码推送不会产生版本：
 
 ```powershell
-git tag -a v1.0.3 -m "AI Domain Miner v1.0.3"
-git push origin v1.0.3
+git tag -a v1.0.4 -m "AI Domain Miner v1.0.4"
+git push origin v1.0.4
 ```
 
 GitHub Actions 会完成：
@@ -145,18 +154,18 @@ GitHub Actions 会完成：
 2. macOS Universal `.app`、DMG；
 3. Linux x64 可执行文件与 `tar.gz`；
 4. SHA-256 清单和每个更新包的 Ed25519 签名；
-5. 上传到公开的 release-only 仓库并生成 Release 页面。
+5. 上传到本仓库 Releases 并生成 Release 页面。
 
 Release 页面由 `tools/release-notes` 生成：读取 `docs/releases/<tag>.md` 的「新增功能 / 问题修复 / 优化改进」三段，结合本次实际构建的 Assets 自动生成中文折叠日志、Windows/macOS/Linux 分类下载区和安装/更新/安全说明。不会再出现指向未构建文件或需要用户辨认英文文件名的链接。
 
-发布仓库：https://github.com/TaoJinGe/ai-domain-miner-releases
+发布仓库：https://github.com/TaoJinGe/ai-domain-miner
 
-- 首个正式版本：https://github.com/TaoJinGe/ai-domain-miner-releases/releases/tag/v1.0.0
-- v1.0.1 更新通道修复：https://github.com/TaoJinGe/ai-domain-miner-releases/releases/tag/v1.0.1
-- v1.0.2 阿里云 API 快捷入口：https://github.com/TaoJinGe/ai-domain-miner-releases/releases/tag/v1.0.2
-- 当前推荐版本：https://github.com/TaoJinGe/ai-domain-miner-releases/releases/tag/v1.0.3
+- 首个正式版本：https://github.com/TaoJinGe/ai-domain-miner/releases/tag/v1.0.0
+- v1.0.1 更新通道修复：https://github.com/TaoJinGe/ai-domain-miner/releases/tag/v1.0.1
+- v1.0.2 阿里云 API 快捷入口：https://github.com/TaoJinGe/ai-domain-miner/releases/tag/v1.0.2
+- 当前推荐版本：https://github.com/TaoJinGe/ai-domain-miner/releases/tag/v1.0.4
 
-源码仓库保持私有。公开仓库只放二进制、校验和与更新信息，不含源码、Token 或签名私钥。
+源码与发布产物在同一个公开仓库。签名私钥只存在于 GitHub Actions Secret `UPDATE_SIGNING_KEY`，不会进入源码、Release 资产或客户端。
 
 ## macOS 构建与打包
 
@@ -197,7 +206,7 @@ wails3 build
 
 ## 软件更新机制
 
-应用只查询公开 release-only 仓库的**最新正式版本**（GitHub Releases `/releases/latest`），不读取预发布版本，也不爬网页。
+应用只查询本仓库的**最新正式版本**（GitHub Releases `/releases/latest`），不读取预发布版本，也不爬网页。
 
 - 设置 → 软件更新：当前版本、最新版本、更新日志、检查更新、立即更新、前往发布页面。
 - 启动时自动检查默认开启，只检查不自动下载；可在设置中关闭。
@@ -207,7 +216,7 @@ wails3 build
 - 配置、SQLite 数据库、日志和系统凭据独立于安装目录，更新与覆盖安装不会清理用户数据。
 - 未配置 Windows Authenticode 与 Apple Developer 证书，因此系统级 SmartScreen/Gatekeeper 提示仍可能存在；这不影响项目级 Ed25519 更新签名校验。
 
-签名公钥固定在 `internal/update/constants.go`，私钥只存在于私有源码仓库的 GitHub Actions Secret `UPDATE_SIGNING_KEY`。客户端不包含 GitHub Token。
+签名公钥固定在 `internal/update/constants.go`，私钥只存在于 GitHub Actions Secret `UPDATE_SIGNING_KEY`。客户端不包含 GitHub Token。
 
 ## 配置与安全
 
@@ -282,11 +291,12 @@ node tools/mock-ai-server.mjs
 | 开机启动 | 测试启用后注册表项含 `--silent`；关闭后删除；默认关闭 |
 | 单实例 | 第二次启动退出，第一实例窗口被唤醒 |
 | 外部 API | 无真实密钥，未据此伪造真实注册状态；真实 Aliyun/AI 入口保留 |
-| GitHub Release | v1.0.0 / v1.0.1 / v1.0.2 / v1.0.3 标签触发 Actions，Windows x64/ARM64、macOS Universal、Linux x64 构建与公开 Release 发布 |
+| GitHub Release | v1.0.0 / v1.0.1 / v1.0.2 / v1.0.3 / v1.0.4 标签触发 Actions，Windows x64/ARM64、macOS Universal、Linux x64 构建与公开 Release 发布 |
 | 软件内更新 | v0.9.0 测试客户端检查到 v1.0.1 → 下载进度 → SHA-256/Ed25519 校验 → 重启替换；替换文件哈希与 Release 内 EXE 一致，prompt/设置/标记文件保留 |
 | 手动覆盖安装 | v1.0.0/v1.0.1 NSIS 安装包静默安装退出码 0；启动成功，`%APPDATA%\AIDomainMiner` 数据库标记与提示词保留 |
 | 阿里云 API 入口 | v1.0.2 设置页按钮分别打开阿里云 AccessKey 管理页和 CheckDomain 文档，系统默认浏览器实测成功 |
 | AI 服务商预设 | v1.0.3 切换 MiniMax/OpenAI/DeepSeek 自动更新 Base URL 与默认模型；自定义模式保留当前值 |
+| 仓库合并 | v1.0.4 源码与 Releases 合并到同一公开仓库；README 默认中文，可切换 English / 日本語 / 繁體中文 |
 | macOS | GitHub Actions macOS 15 Universal 构建成功；未在实体 Mac 上人工验证 |
 | Linux | GitHub Actions Ubuntu 24.04 GTK4 构建成功；未在实体 Linux 发行版上人工验证 |
 
@@ -300,7 +310,7 @@ node tools/mock-ai-server.mjs
 
 | 指标 | 实测值 | 说明 |
 | --- | --- | --- |
-| EXE 体积 | **约 21.3 MB**（v1.0.3） | 含前端资源、SQLite 驱动、图标；不含 WebView2 Runtime |
+| EXE 体积 | **约 21.3 MB**（v1.0.4） | 含前端资源、SQLite 驱动、图标；不含 WebView2 Runtime |
 | 主进程空闲内存 | **约 32 MB** WorkingSet | 只有 Go 主进程 |
 | 主界面总内存 | **约 338 MB** WorkingSet（主进程 + 6 个 WebView2 子进程） | 未达到 150 MB 目标；主要为 WebView2 多进程开销，未牺牲稳定性 |
 | 空闲 CPU | **约 0.3%**（10 秒采样） | WebView2 + 应用合计 |
