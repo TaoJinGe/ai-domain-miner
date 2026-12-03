@@ -110,7 +110,7 @@ func Defaults() Settings {
 			Temperature:      0.7,
 			MaxTokens:        8192,
 			TimeoutSec:       90,
-			GeneratePerRound: 200,
+			GeneratePerRound: 40,
 			ScorePerRound:    40,
 			Concurrency:      3,
 			ReviewThreshold:  9.0,
@@ -189,7 +189,7 @@ func (s *Settings) Normalize() error {
 	ai.Temperature = clampFloat(ai.Temperature, 0, 2)
 	ai.MaxTokens = clampInt(ai.MaxTokens, 256, 32000)
 	ai.TimeoutSec = clampInt(ai.TimeoutSec, 10, 600)
-	ai.GeneratePerRound = clampInt(ai.GeneratePerRound, 10, 500)
+	ai.GeneratePerRound = clampInt(ai.GeneratePerRound, 10, 40)
 	ai.ScorePerRound = clampInt(ai.ScorePerRound, 1, 100)
 	ai.Concurrency = clampInt(ai.Concurrency, 1, 16)
 	ai.ReviewThreshold = clampFloat(ai.ReviewThreshold, 0, 10)

@@ -195,7 +195,8 @@ watch(
       </div>
       <div class="field">
         <label>每轮生成数量</label>
-        <input v-model.number="input.settings.ai.generatePerRound" class="input" type="number" min="10" max="500" />
+        <input v-model.number="input.settings.ai.generatePerRound" class="input" type="number" min="10" max="40" />
+        <span class="form-hint">单次 AI 请求上限 40 个，避免思考模型长时间无返回。</span>
       </div>
       <div class="field">
         <label>每轮评分数量</label>

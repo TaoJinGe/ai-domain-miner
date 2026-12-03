@@ -61,9 +61,6 @@ jobs:
           - os: windows-latest
             platform: windows
             arch: arm64
-          - os: macos-15
-            platform: darwin
-            arch: universal
           - os: ubuntu-24.04
             platform: linux
             arch: amd64
