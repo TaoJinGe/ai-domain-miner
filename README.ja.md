@@ -1,7 +1,7 @@
 # AI Domain Miner / AI ドメインマイナー
 
 <p align="center">
-  <a href="README.md">简体中文（デフォルト）</a> ·
+  <a href="README.md">簡体字中国語（デフォルト）</a> ·
   <a href="README.en.md">English</a> ·
   <strong>日本語</strong> ·
   <a href="README.zh-TW.md">繁體中文</a>
