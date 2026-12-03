@@ -8,6 +8,7 @@ import DataSettings from "./settings/DataSettings.vue";
 import GeneralSettings from "./settings/GeneralSettings.vue";
 import GenerationSettings from "./settings/GenerationSettings.vue";
 import LimitsSettings from "./settings/LimitsSettings.vue";
+import UpdateSettings from "./settings/UpdateSettings.vue";
 
 const props = defineProps<{
   open: boolean;
@@ -21,7 +22,7 @@ const emit = defineEmits<{
   "data-changed": [];
 }>();
 
-type Category = "general" | "aliyun" | "ai" | "generation" | "limits" | "data";
+type Category = "general" | "aliyun" | "ai" | "generation" | "limits" | "update" | "data";
 const category = ref<Category>("general");
 const draft = ref<SettingsInput | null>(null);
 const saving = ref(false);
@@ -34,6 +35,7 @@ const categories: { key: Category; label: string }[] = [
   { key: "ai", label: "AI 接口" },
   { key: "generation", label: "生成规则" },
   { key: "limits", label: "运行限制" },
+  { key: "update", label: "软件更新" },
   { key: "data", label: "数据管理" },
 ];
 
@@ -151,6 +153,12 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
             />
             <GenerationSettings v-else-if="category === 'generation'" v-model="draft" />
             <LimitsSettings v-else-if="category === 'limits'" v-model="draft" />
+            <UpdateSettings
+              v-else-if="category === 'update'"
+              v-model="draft"
+              :bootstrap="bootstrap"
+              @toast="(message, kind) => emit('toast', message, kind)"
+            />
             <DataSettings
               v-else
               :bootstrap="bootstrap"

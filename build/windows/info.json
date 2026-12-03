@@ -1,23 +1,15 @@
 {
 	"fixed": {
-		"file_version": "0.1.0"
+		"file_version": "1.0.0"
 	},
 	"info": {
-		"0409": {
-			"ProductVersion": "0.1.0",
+		"0000": {
+			"Comments": "AI-powered domain generation, registration check and scoring tool",
 			"CompanyName": "AI Domain Miner",
-			"FileDescription": "AI \u57df\u540d\u6316\u6398\u5668",
+			"FileDescription": "AI 域名挖掘器",
 			"LegalCopyright": "Copyright (c) 2026 AI Domain Miner",
-			"ProductName": "AI \u57df\u540d\u6316\u6398\u5668",
-			"Comments": "AI-powered domain generation, registration check and scoring tool"
-		},
-		"0804": {
-			"ProductVersion": "0.1.0",
-			"CompanyName": "AI Domain Miner",
-			"FileDescription": "AI \u57df\u540d\u6316\u6398\u5668",
-			"LegalCopyright": "Copyright (c) 2026 AI Domain Miner",
-			"ProductName": "AI \u57df\u540d\u6316\u6398\u5668",
-			"Comments": "AI \u9a71\u52a8\u7684\u57df\u540d\u751f\u6210\u3001\u6ce8\u518c\u67e5\u8be2\u4e0e\u8bc4\u5206\u5de5\u5177"
+			"ProductName": "AI 域名挖掘器",
+			"ProductVersion": "1.0.0"
 		}
 	}
 }

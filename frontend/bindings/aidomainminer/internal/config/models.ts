@@ -56,6 +56,7 @@ export interface Settings {
     "databasePath": string;
     "lastPrompt": string;
     "activePromptId": number;
+    "autoCheckUpdates": boolean;
     "aliyun": AliyunSettings;
     "ai": AISettings;
     "limits": LimitSettings;

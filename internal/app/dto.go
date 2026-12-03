@@ -4,6 +4,7 @@ import (
 	"aidomainminer/internal/config"
 	"aidomainminer/internal/miner"
 	"aidomainminer/internal/store"
+	"aidomainminer/internal/update"
 )
 
 type SettingsInput struct {
@@ -31,6 +32,7 @@ type Bootstrap struct {
 	ProviderLabel          string          `json:"providerLabel"`
 	MockMode               bool            `json:"mockMode"`
 	DatabaseSizeBytes      int64           `json:"databaseSizeBytes"`
+	Update                 update.Status   `json:"update"`
 }
 
 type ExportRequest struct {

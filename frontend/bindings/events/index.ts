@@ -18,3 +18,8 @@ export const MinerUpdate = "miner:update";
  */
 export const Toast = "toast";
 
+/**
+ * Name of the custom event "update:state".
+ */
+export const UpdateState = "update:state";
+

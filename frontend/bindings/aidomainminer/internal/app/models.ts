@@ -10,6 +10,9 @@ import * as miner$0 from "../miner/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as store$0 from "../store/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as update$0 from "../update/models.js";
 
 export interface BackupInfo {
     "path": string;
@@ -39,6 +42,7 @@ export interface Bootstrap {
     "providerLabel": string;
     "mockMode": boolean;
     "databaseSizeBytes": number;
+    "update": update$0.Status;
 }
 
 export interface ExportRequest {

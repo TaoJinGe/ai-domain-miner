@@ -40,6 +40,7 @@ type Settings struct {
 	DatabasePath     string         `json:"databasePath"`
 	LastPrompt       string         `json:"lastPrompt"`
 	ActivePromptID   int64          `json:"activePromptId"`
+	AutoCheckUpdates bool           `json:"autoCheckUpdates"`
 	Aliyun           AliyunSettings `json:"aliyun"`
 	AI               AISettings     `json:"ai"`
 	Limits           LimitSettings  `json:"limits"`
@@ -88,8 +89,9 @@ type LimitSettings struct {
 
 func Defaults() Settings {
 	return Settings{
-		Version:          1,
+		Version:          2,
 		Theme:            ThemeSystem,
+		AutoCheckUpdates: true,
 		CloseBehavior:    CloseToTray,
 		MinimizeBehavior: MinimizeTaskbar,
 		TrayMode:         TrayDelayedStop,
@@ -121,8 +123,12 @@ func Defaults() Settings {
 }
 
 func (s *Settings) Normalize() error {
-	if s.Version == 0 {
-		s.Version = 1
+	if s.Version < 2 {
+		s.Version = 2
+		if !s.AutoCheckUpdates {
+			// New in v2: existing installations opt into startup update checks.
+			s.AutoCheckUpdates = true
+		}
 	}
 	if s.Theme != ThemeLight && s.Theme != ThemeDark {
 		s.Theme = ThemeSystem

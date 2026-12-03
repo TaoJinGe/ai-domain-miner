@@ -15,6 +15,7 @@ import (
 	"aidomainminer/internal/credentials"
 	"aidomainminer/internal/miner"
 	"aidomainminer/internal/store"
+	"aidomainminer/internal/update"
 )
 
 type Controller struct {
@@ -31,6 +32,7 @@ type Controller struct {
 	DB      *store.DB
 	Engine  *miner.Engine
 	Hub     *eventHub
+	Update  *update.Manager
 	Version string
 
 	silent      bool
@@ -86,6 +88,14 @@ func (c *Controller) Attach(app *application.App) {
 	c.mu.Unlock()
 	c.Hub.SetApp(app)
 	c.setupTray()
+	c.Update, _ = update.NewManager(app, c.Version, c.Config.Get().AutoCheckUpdates)
+	if c.Update != nil {
+		c.Update.SetOnUpdateAvailable(func(status update.Status) {
+			if status.LatestVersion != "" {
+				c.toast("发现新版本 v"+status.LatestVersion+"，可在设置中更新", "info")
+			}
+		})
+	}
 	app.OnShutdown(c.Cleanup)
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		c.mu.Lock()
@@ -95,6 +105,9 @@ func (c *Controller) Attach(app *application.App) {
 		c.mu.Unlock()
 		if show {
 			c.ShowWindow()
+		}
+		if c.Update != nil {
+			c.Update.CheckOnStartup()
 		}
 	})
 }

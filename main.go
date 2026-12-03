@@ -5,24 +5,30 @@ import (
 	"log"
 	"log/slog"
 	"path/filepath"
+	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"aidomainminer/internal/app"
 	"aidomainminer/internal/assets"
+	"aidomainminer/internal/update"
 )
 
 //go:embed all:frontend/dist
 var frontendAssets embed.FS
 
+//go:embed VERSION
+var embeddedVersion string
+
 var (
-	version   = "0.1.0"
+	version   = strings.TrimSpace(embeddedVersion)
 	buildTime = "dev"
 )
 
 func init() {
 	application.RegisterEvent[app.MinerEvent]("miner:update")
 	application.RegisterEvent[app.Toast]("toast")
+	application.RegisterEvent[update.Status]("update:state")
 }
 
 func main() {

@@ -36,6 +36,27 @@ func TestNormalizeSettings(t *testing.T) {
 	}
 }
 
+func TestUpdateCheckSettingMigration(t *testing.T) {
+	old := Defaults()
+	old.Version = 1
+	old.AutoCheckUpdates = false
+	if err := old.Normalize(); err != nil {
+		t.Fatal(err)
+	}
+	if old.Version != 2 || !old.AutoCheckUpdates {
+		t.Fatalf("v1 settings should opt into update checks: %+v", old)
+	}
+
+	current := Defaults()
+	current.AutoCheckUpdates = false
+	if err := current.Normalize(); err != nil {
+		t.Fatal(err)
+	}
+	if current.AutoCheckUpdates {
+		t.Fatal("v2 explicit false must be preserved")
+	}
+}
+
 func TestStorePersists(t *testing.T) {
 	dir := t.TempDir()
 	paths := Paths{

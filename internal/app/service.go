@@ -18,6 +18,7 @@ import (
 	"aidomainminer/internal/credentials"
 	"aidomainminer/internal/miner"
 	"aidomainminer/internal/store"
+	"aidomainminer/internal/update"
 )
 
 type Service struct {
@@ -41,6 +42,10 @@ func (s *Service) GetBootstrap() (Bootstrap, error) {
 	if info, err := os.Stat(c.DB.Path()); err == nil {
 		size = info.Size()
 	}
+	updateStatus := update.Status{CurrentVersion: c.Version, ReleaseURL: update.ReleasePageURL}
+	if c.Update != nil {
+		updateStatus = c.Update.Status()
+	}
 	return Bootstrap{
 		Version: c.Version, Platform: runtime.GOOS, AppName: "AI 域名挖掘器",
 		DBPath: c.DB.Path(), DataDir: c.Paths.DataDir, LogDir: c.Paths.LogDir, BackupDir: c.Paths.BackupDir,
@@ -48,6 +53,7 @@ func (s *Service) GetBootstrap() (Bootstrap, error) {
 		AIKeyConfigured: aiSet, AliyunSecretConfigured: aliyunSet,
 		AutostartEnabled: c.AutostartStatus(), ProviderLabel: c.providerLabel(),
 		MockMode: settings.Aliyun.Provider == config.ProviderMock, DatabaseSizeBytes: size,
+		Update: updateStatus,
 	}, nil
 }
 
@@ -132,6 +138,9 @@ func (s *Service) SaveSettings(input SettingsInput) (config.Settings, error) {
 	saved, err := c.Config.Save(next)
 	if err != nil {
 		return current, err
+	}
+	if c.Update != nil {
+		c.Update.SetAutoCheck(saved.AutoCheckUpdates)
 	}
 	if c.Engine.Snapshot().Status == miner.StatusRunning &&
 		(!reflect.DeepEqual(current.AI, saved.AI) || !reflect.DeepEqual(current.Aliyun, saved.Aliyun)) {

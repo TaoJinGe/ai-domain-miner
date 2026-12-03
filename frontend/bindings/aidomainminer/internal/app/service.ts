@@ -14,6 +14,9 @@ import * as miner$0 from "../miner/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as store$0 from "../store/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as update$0 from "../update/models.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -21,6 +24,10 @@ import * as $models from "./models.js";
 
 export function BackupData(): $CancellablePromise<$models.BackupInfo> {
     return $Call.ByID(3009525617);
+}
+
+export function CheckForUpdates(): $CancellablePromise<update$0.Status> {
+    return $Call.ByID(1802965142);
 }
 
 export function ChooseBackup(): $CancellablePromise<$models.BackupInfo> {
@@ -43,6 +50,10 @@ export function DefaultSettings(): $CancellablePromise<config$0.Settings> {
     return $Call.ByID(896201801);
 }
 
+export function DownloadAndInstallUpdate(): $CancellablePromise<update$0.Status> {
+    return $Call.ByID(1711224050);
+}
+
 export function ExportDomains(req: $models.ExportRequest): $CancellablePromise<$models.ExportResult> {
     return $Call.ByID(2995459746, req);
 }
@@ -61,6 +72,10 @@ export function GetPromptHistory(): $CancellablePromise<store$0.Prompt[] | null>
 
 export function GetStats(): $CancellablePromise<store$0.Stats> {
     return $Call.ByID(3100590068);
+}
+
+export function GetUpdateStatus(): $CancellablePromise<update$0.Status> {
+    return $Call.ByID(3740666838);
 }
 
 export function ImportDomains(): $CancellablePromise<$models.ImportResult> {
@@ -83,6 +98,10 @@ export function OpenRegistration(domain: string): $CancellablePromise<void> {
     return $Call.ByID(494302778, domain);
 }
 
+export function OpenReleasePage(): $CancellablePromise<void> {
+    return $Call.ByID(830373007);
+}
+
 export function PauseMining(): $CancellablePromise<void> {
     return $Call.ByID(3321302579);
 }
@@ -101,6 +120,10 @@ export function RequeryDomains(ids: number[] | null): $CancellablePromise<void> 
 
 export function RescoreDomains(ids: number[] | null): $CancellablePromise<void> {
     return $Call.ByID(2617718917, ids);
+}
+
+export function RestartToUpdate(): $CancellablePromise<void> {
+    return $Call.ByID(3435807534);
 }
 
 export function RestoreBackup(path: string, mode: string): $CancellablePromise<$models.RestoreResult> {
