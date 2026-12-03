@@ -11,8 +11,60 @@ import (
 )
 
 func (e *Engine) loop(ctx context.Context, runID uint64) {
-	logging.Infof("miner loop started run=%d", runID)
+	logging.Infof("miner loop started run=%d mode=%s", runID, e.currentMode())
 	for e.canRun(ctx) {
+		if !e.checkLimits(ctx) {
+			logging.Infof("miner loop stopped by limits run=%d", runID)
+			return
+		}
+		mode := e.currentMode()
+		if mode == ModeGenerate {
+			e.mu.Lock()
+			if e.runID != runID {
+				e.mu.Unlock()
+				return
+			}
+			e.setPhaseLocked(PhaseGenerating, "正在持续生成域名…")
+			e.mu.Unlock()
+			e.publish()
+			if err := e.generateRound(ctx); err != nil {
+				if ctx.Err() != nil {
+					return
+				}
+				if e.handleRoundError(ctx, err) {
+					return
+				}
+			}
+			if !sleepContext(ctx, 800*time.Millisecond) {
+				return
+			}
+			continue
+		}
+		if mode == ModeScan {
+			if !e.checkLimits(ctx) {
+				return
+			}
+			e.mu.Lock()
+			if e.runID != runID {
+				e.mu.Unlock()
+				return
+			}
+			e.setPhaseLocked(PhaseQuerying, "正在检测待查询域名…")
+			e.mu.Unlock()
+			e.publish()
+			if err := e.scanQueue(ctx); err != nil {
+				if ctx.Err() != nil {
+					return
+				}
+				if e.handleRoundError(ctx, err) {
+					return
+				}
+			}
+			if !sleepContext(ctx, 2*time.Second) {
+				return
+			}
+			continue
+		}
 		if !e.checkLimits(ctx) {
 			logging.Infof("miner loop stopped by limits run=%d", runID)
 			return
@@ -76,21 +128,13 @@ func (e *Engine) handleRoundError(ctx context.Context, err error) bool {
 	e.mu.Lock()
 	e.errors++
 	e.lastErr = err.Error()
-	limit := e.cfg.Get().Limits.ConsecutiveErrors
-	shouldPause := fatal || (limit > 0 && e.errors >= limit)
-	if shouldPause {
-		e.saveLocked()
-	}
 	e.mu.Unlock()
 	e.publish()
 	if fatal {
 		e.Pause("AI 接口错误，任务已自动暂停：" + err.Error())
 		return true
 	}
-	if shouldPause {
-		e.Pause(fmt.Sprintf("连续错误达到 %d 次，任务已自动暂停：%s", limit, err.Error()))
-		return true
-	}
+	logging.Warnf("miner round error, continuing: %v", err)
 	_ = sleepContext(ctx, 3*time.Second)
 	return false
 }

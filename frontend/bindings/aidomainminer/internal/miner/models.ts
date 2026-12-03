@@ -3,6 +3,7 @@
 
 export interface Snapshot {
     "status": string;
+    "mode": string;
     "phase": string;
     "promptId": number;
     "round": number;

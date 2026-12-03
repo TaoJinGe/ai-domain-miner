@@ -25,6 +25,10 @@ const (
 	PhaseQuerying   = "querying"
 	PhaseScoring    = "scoring"
 	PhasePaused     = "paused"
+
+	ModeMining   = "mining"
+	ModeGenerate = "generate"
+	ModeScan     = "scan"
 )
 
 type AI interface {
@@ -42,6 +46,7 @@ type Factory func() (*Providers, error)
 
 type Snapshot struct {
 	Status            string  `json:"status"`
+	Mode              string  `json:"mode"`
 	Phase             string  `json:"phase"`
 	PromptID          int64   `json:"promptId"`
 	Round             int     `json:"round"`
@@ -71,6 +76,7 @@ type Engine struct {
 	cancel                                   context.CancelFunc
 	runID                                    uint64
 	status                                   string
+	mode                                     string
 	phase                                    string
 	prompt                                   string
 	promptID                                 int64
@@ -112,7 +118,7 @@ func (e *Engine) snapshotLocked() Snapshot {
 		started = e.startedAt.Format(time.RFC3339)
 	}
 	return Snapshot{
-		Status: e.status, Phase: e.phase, PromptID: e.promptID, Round: e.round,
+		Status: e.status, Mode: e.mode, Phase: e.phase, PromptID: e.promptID, Round: e.round,
 		Generated: e.generated, Scanned: e.scanned, Scored: e.scored, HighScore: e.high,
 		Tokens: e.tokens, ConsecutiveErrors: e.errors, ElapsedSeconds: elapsed,
 		StartedAt: started, LastError: e.lastErr, LastMessage: e.lastMsg,
@@ -151,4 +157,13 @@ func (e *Engine) canRun(ctx context.Context) bool {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	return e.status == StatusRunning
+}
+
+func (e *Engine) currentMode() string {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.mode == "" {
+		return ModeMining
+	}
+	return e.mode
 }

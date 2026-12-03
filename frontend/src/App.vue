@@ -164,18 +164,23 @@ async function startMining() {
   }
 }
 
-async function pauseMining() {
+async function startGenerating() {
+  if (!prompt.value.trim()) {
+    pushToast("请先输入生成要求", "warning");
+    return;
+  }
   try {
-    await Service.PauseMining();
+    await Service.StartGenerating(prompt.value);
+    lastErrorShown = "";
     await syncState();
   } catch (error) {
     pushToast(errorText(error), "error");
   }
 }
 
-async function resumeMining() {
+async function startScanning() {
   try {
-    await Service.ResumeMining();
+    await Service.StartScanning();
     lastErrorShown = "";
     await syncState();
   } catch (error) {
@@ -240,8 +245,8 @@ function errorText(error: unknown): string {
           :state="state"
           :autosave="autosave"
           @start="startMining"
-          @pause="pauseMining"
-          @resume="resumeMining"
+          @start-generating="startGenerating"
+          @start-scanning="startScanning"
           @stop="stopMining"
         />
         <StatsBar :stats="stats" :state="state" />

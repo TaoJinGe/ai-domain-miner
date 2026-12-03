@@ -49,9 +49,10 @@ func (c *Client) GenerateStream(ctx context.Context, req GenerateRequest,
 			{Role: "system", Content: generationSystemPrompt(req.CustomPrompt)},
 			{Role: "user", Content: generationUserPrompt(req)},
 		},
-		Temperature: c.cfg.Temperature,
-		MaxTokens:   c.cfg.MaxTokens,
-		Stream:      true,
+		Temperature:     c.cfg.Temperature,
+		MaxTokens:       c.cfg.MaxTokens,
+		Stream:          true,
+		ReasoningEffort: reasoningEffortFor(c.cfg.GenerateModelName()),
 	})
 	if err != nil {
 		return Usage{}, err
@@ -131,6 +132,7 @@ func (c *Client) GenerateStream(ctx context.Context, req GenerateRequest,
 		return usage, err
 	}
 	if parser.Count() == 0 {
+		logging.Warnf("ai.stream no JSON content raw_len=%d preview=%q", parser.raw.Len(), preview(parser.raw.String()))
 		return usage, newError(resp.StatusCode, "empty", "AI 未返回有效域名")
 	}
 	logging.Infof("ai.stream done count=%d elapsed=%s prompt_tokens=%d completion_tokens=%d",
@@ -200,6 +202,21 @@ func (p *domainStreamParser) Finish() error {
 }
 
 func (p *domainStreamParser) Count() int { return p.emitted }
+
+func reasoningEffortFor(model string) string {
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(model)), "minimax-m3") {
+		return "low"
+	}
+	return ""
+}
+
+func preview(value string) string {
+	value = strings.TrimSpace(value)
+	if len(value) > 500 {
+		value = value[:500] + "..."
+	}
+	return value
+}
 
 func matchingBrace(value string, start int) int {
 	depth := 0

@@ -193,6 +193,23 @@ func (s *Service) StartMining(prompt string) error {
 	return s.controller.Engine.Start(prompt)
 }
 
+func (s *Service) StartGenerating(prompt string) error {
+	prompt = strings.TrimSpace(prompt)
+	if prompt == "" {
+		return errors.New("请输入提示词后再开始生成")
+	}
+	if len(prompt) > 20000 {
+		return errors.New("提示词过长（最多 20000 字符）")
+	}
+	logging.Infof("generation start prompt_len=%d", len(prompt))
+	return s.controller.Engine.StartGeneration(prompt)
+}
+
+func (s *Service) StartScanning() error {
+	logging.Infof("scan start")
+	return s.controller.Engine.StartScanning()
+}
+
 func (s *Service) PauseMining() {
 	logging.Infof("mining pause requested")
 	s.controller.Engine.Pause("已手动暂停")

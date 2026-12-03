@@ -49,6 +49,7 @@ func (e *Engine) restore(snap Snapshot) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.status = snap.Status
+	e.mode = snap.Mode
 	e.phase = snap.Phase
 	e.promptID = snap.PromptID
 	e.round = snap.Round
@@ -74,6 +75,14 @@ func (e *Engine) Start(prompt string) error {
 	return e.start(prompt, true)
 }
 
+func (e *Engine) StartGeneration(prompt string) error {
+	return e.startMode(prompt, ModeGenerate, true)
+}
+
+func (e *Engine) StartScanning() error {
+	return e.startScanMode()
+}
+
 func (e *Engine) Resume() error {
 	settings := e.cfg.Get()
 	prompt := strings.TrimSpace(settings.LastPrompt)
@@ -87,11 +96,15 @@ func (e *Engine) Resume() error {
 }
 
 func (e *Engine) start(prompt string, reset bool) error {
+	return e.startMode(prompt, ModeMining, reset)
+}
+
+func (e *Engine) startMode(prompt string, mode string, reset bool) error {
 	prompt = strings.TrimSpace(prompt)
 	if prompt == "" {
 		return errors.New("请输入提示词后再开始挖掘")
 	}
-	logging.Infof("engine start prompt_len=%d reset=%v", len(prompt), reset)
+	logging.Infof("engine start mode=%s prompt_len=%d reset=%v", mode, len(prompt), reset)
 	e.mu.Lock()
 	if e.status == StatusRunning {
 		e.mu.Unlock()
@@ -110,6 +123,10 @@ func (e *Engine) start(prompt string, reset bool) error {
 		e.mu.Unlock()
 		return errors.New("尚未配置 AI API Key，请在设置中填写并测试连接")
 	}
+	if mode == ModeMining && providers.Checker == nil {
+		e.mu.Unlock()
+		return errors.New("查询模块未就绪，请检查阿里云设置")
+	}
 	p, err := e.preparePrompt(prompt)
 	if err != nil {
 		providers.AI.Close()
@@ -118,7 +135,12 @@ func (e *Engine) start(prompt string, reset bool) error {
 	}
 	old := e.providers
 	e.providers = providers
-	e.provider = providers.Checker.Mode()
+	e.mode = mode
+	if providers.Checker != nil {
+		e.provider = providers.Checker.Mode()
+	} else {
+		e.provider = "ai"
+	}
 	e.qps = e.cfg.Get().Aliyun.QPS
 	e.prompt = prompt
 	e.promptID = p.ID
@@ -141,7 +163,7 @@ func (e *Engine) start(prompt string, reset bool) error {
 	e.cancel = cancel
 	e.saveLocked()
 	e.mu.Unlock()
-	logging.Infof("engine running provider=%s model=%s generate_model=%s", providers.Checker.Mode(),
+	logging.Infof("engine running mode=%s provider=%s model=%s generate_model=%s", mode, e.provider,
 		e.cfg.Get().AI.Model, e.cfg.Get().AI.GenerateModelName())
 	e.publish()
 	if old != nil && old.AI != nil {

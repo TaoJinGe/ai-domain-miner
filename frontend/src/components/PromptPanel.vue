@@ -11,19 +11,24 @@ const props = defineProps<{
 const emit = defineEmits<{
   "update:modelValue": [value: string];
   start: [];
-  pause: [];
-  resume: [];
+  "start-generating": [];
+  "start-scanning": [];
   stop: [];
 }>();
 
 const status = computed(() => props.state?.status ?? "idle");
+const mode = computed(() => props.state?.mode ?? "");
 const running = computed(() => status.value === "running");
 const paused = computed(() => ["paused", "sleeping", "error"].includes(status.value));
-const canStop = computed(() => ["running", "paused", "sleeping"].includes(status.value));
+const miningRunning = computed(() => running.value && mode.value === "mining");
+const generatingRunning = computed(() => running.value && mode.value === "generate");
+const scanningRunning = computed(() => running.value && mode.value === "scan");
 
 const statusText = computed(() => {
   if (!props.state) return "正在初始化";
   if (status.value === "running") {
+    if (mode.value === "generate") return "正在持续生成域名";
+    if (mode.value === "scan") return "正在检测注册状态";
     switch (props.state.phase) {
       case "generating":
         return "正在生成域名";
@@ -87,22 +92,42 @@ const autosaveText = computed(() => {
         spellcheck="false"
         placeholder="在这里填写挖掘要求：业务方向、目标用户、品牌风格、域名后缀、长度或字符限制都可以。默认由 AI 分析理解，也可以直接写提示词、关键词或一句描述，越具体越好。"
         @input="emit('update:modelValue', ($event.target as HTMLTextAreaElement).value)"
-        @keydown.ctrl.enter.prevent="running ? emit('pause') : paused ? emit('resume') : emit('start')"
+        @keydown.ctrl.enter.prevent="emit('start')"
       ></textarea>
     </div>
-    <div class="prompt-actions">
-      <button class="btn primary" :disabled="running || !modelValue.trim()" @click="emit('start')">
-        <BaseIcon name="play" :size="14" />开始挖掘
+    <div class="prompt-actions mining-actions">
+      <button class="btn primary compact" :disabled="running || !modelValue.trim()" @click="emit('start')">
+        <BaseIcon name="play" :size="13" />开始挖掘
       </button>
-      <button class="btn" :disabled="!running" @click="emit('pause')">
-        <BaseIcon name="pause" :size="13" />暂停挖掘
+      <button class="btn danger compact" :disabled="!miningRunning" @click="emit('stop')">
+        <BaseIcon name="stop" :size="11" />关闭挖掘
       </button>
-      <button class="btn" :disabled="!paused" @click="emit('resume')">
-        <BaseIcon name="play" :size="14" />继续挖掘
+      <button class="btn primary compact" :disabled="running || !modelValue.trim()" @click="emit('start-generating')">
+        <BaseIcon name="play" :size="13" />开始生成
       </button>
-      <button class="btn danger" :disabled="!canStop" @click="emit('stop')">
-        <BaseIcon name="stop" :size="11" />停止挖掘
+      <button class="btn danger compact" :disabled="!generatingRunning" @click="emit('stop')">
+        <BaseIcon name="stop" :size="11" />关闭生成
+      </button>
+      <button class="btn primary compact" :disabled="running" @click="emit('start-scanning')">
+        <BaseIcon name="play" :size="13" />开始检测
+      </button>
+      <button class="btn danger compact" :disabled="!scanningRunning" @click="emit('stop')">
+        <BaseIcon name="stop" :size="11" />关闭检测
       </button>
     </div>
   </section>
 </template>
+
+<style scoped>
+.mining-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: 214px;
+}
+.compact {
+  padding: 7px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+</style>

@@ -170,8 +170,16 @@ export function ShowMainWindow(): $CancellablePromise<void> {
     return $Call.ByID(1513750031);
 }
 
+export function StartGenerating(prompt: string): $CancellablePromise<void> {
+    return $Call.ByID(3972691177, prompt);
+}
+
 export function StartMining(prompt: string): $CancellablePromise<void> {
     return $Call.ByID(4159101661, prompt);
+}
+
+export function StartScanning(): $CancellablePromise<void> {
+    return $Call.ByID(1298246922);
 }
 
 export function StopMining(): $CancellablePromise<void> {

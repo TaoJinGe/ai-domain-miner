@@ -190,6 +190,31 @@ func (d *DB) requeue(ctx context.Context, ids []int64, action string) error {
 	return tx.Commit()
 }
 
+// RequeueFailedChecks puts failed/unknown domains back into the scan queue so
+// the explicit "start detection" action can retry a failed batch.
+func (d *DB) RequeueFailedChecks(ctx context.Context) (int64, error) {
+	tx, err := d.sql.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	res, err := tx.ExecContext(ctx, `UPDATE domains SET status='pending', registrable=0,
+		checked_at=NULL, check_message='', last_error='' WHERE status IN ('failed','unknown')`)
+	if err != nil {
+		return 0, err
+	}
+	affected, _ := res.RowsAffected()
+	now := Now()
+	if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO queue(domain_id, action, created_at)
+		SELECT id, 'scan', ? FROM domains WHERE status='pending'`, now); err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return affected, nil
+}
+
 func (d *DB) RebuildQueues(ctx context.Context) error {
 	now := Now()
 	if _, err := d.sql.ExecContext(ctx, `INSERT OR IGNORE INTO queue(domain_id, action, created_at)
