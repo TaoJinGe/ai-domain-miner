@@ -171,15 +171,15 @@ wails3 package
 - 托盘使用 macOS 菜单栏 template icon（`internal/assets/logo-template-32.png`）。
 - 凭据使用 macOS Keychain。
 - 开机启动使用 Wails 3 的 macOS 登录项实现，不要求管理员权限。
-- GitHub Actions 使用 macOS 14 运行器构建 arm64 + amd64 Universal 应用；本机 Windows 环境无法交叉编译 macOS。
+- GitHub Actions 使用 macOS 15 运行器构建 arm64 + amd64 Universal 应用；本机 Windows 环境无法交叉编译 macOS。
 - **macOS 构建、托盘、Keychain、登录项、Gatekeeper 与窗口行为尚未在实体 Mac 上人工实测**，代码与 CI 构建按跨平台 API 实现。
 
 ## Linux 构建
 
-Linux 使用 Wails 3 原生 CGO 构建，需要 GTK/WebKitGTK：
+Linux 使用 Wails 3 原生 CGO 构建（GTK4 / WebKitGTK 6.0）：
 
 ```bash
-sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev \
+sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev \
   libayatana-appindicator3-dev libx11-dev pkg-config build-essential
 wails3 build
 ```
