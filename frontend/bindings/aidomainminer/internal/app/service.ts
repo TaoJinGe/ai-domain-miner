@@ -82,6 +82,14 @@ export function ImportDomains(): $CancellablePromise<$models.ImportResult> {
     return $Call.ByID(2041898215);
 }
 
+/**
+ * ListAIModels returns the models available to the configured key. The
+ * settings UI uses this to replace retired defaults such as MiniMax-M2.7.
+ */
+export function ListAIModels(input: $models.SettingsInput): $CancellablePromise<string[] | null> {
+    return $Call.ByID(198967371, input);
+}
+
 export function ListDomains(query: store$0.DomainQuery): $CancellablePromise<store$0.Page> {
     return $Call.ByID(2638354836, query);
 }

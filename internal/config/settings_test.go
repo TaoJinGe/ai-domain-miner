@@ -5,6 +5,35 @@ import (
 	"testing"
 )
 
+func TestNormalizeMigratesRetiredMiniMaxModel(t *testing.T) {
+	s := Defaults()
+	s.AI.BaseURL = "https://api.minimaxi.com/v1"
+	s.AI.Model = "MiniMax-M2.7"
+	s.AI.GenerateModel = "MiniMax-M2.5"
+	s.AI.ScoreModel = "MiniMax-M2.7-highspeed"
+	if err := s.Normalize(); err != nil {
+		t.Fatal(err)
+	}
+	if s.AI.Model != "MiniMax-M3.1-Flash" {
+		t.Fatalf("retired model was not migrated: %q", s.AI.Model)
+	}
+	if s.AI.GenerateModel != "" || s.AI.ScoreModel != "" {
+		t.Fatalf("retired overrides were not cleared: %+v", s.AI)
+	}
+}
+
+func TestNormalizeUsesProviderDefaultWhenModelBlank(t *testing.T) {
+	s := Defaults()
+	s.AI.BaseURL = "https://api.minimaxi.com/v1"
+	s.AI.Model = ""
+	if err := s.Normalize(); err != nil {
+		t.Fatal(err)
+	}
+	if s.AI.Model != "MiniMax-M3.1-Flash" {
+		t.Fatalf("unexpected provider default: %q", s.AI.Model)
+	}
+}
+
 func TestNormalizeSettings(t *testing.T) {
 	s := Defaults()
 	s.Theme = "weird"

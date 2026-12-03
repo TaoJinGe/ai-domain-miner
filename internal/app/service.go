@@ -12,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"aidomainminer/internal/ai"
 	"aidomainminer/internal/checker"
 	"aidomainminer/internal/config"
 	"aidomainminer/internal/credentials"
@@ -151,35 +150,6 @@ func (s *Service) SaveSettings(input SettingsInput) (config.Settings, error) {
 	}
 	c.Hub.Publish(c.Engine.Snapshot())
 	return saved, nil
-}
-
-func (s *Service) TestAI(input SettingsInput) error {
-	current := s.controller.Config.Get()
-	next := input.Settings
-	next.DatabasePath = current.DatabasePath
-	next.LastPrompt = current.LastPrompt
-	if err := next.Normalize(); err != nil {
-		return err
-	}
-	key := strings.TrimSpace(input.AIAPIKey)
-	if key == "" {
-		var err error
-		key, err = s.controller.Creds.Get(credentials.KeyAIAPI)
-		if err != nil {
-			return err
-		}
-	}
-	if key == "" {
-		return errors.New("请填写 AI API Key")
-	}
-	client := ai.NewClient(next.AI, key)
-	defer client.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
-	defer cancel()
-	if err := client.Test(ctx); err != nil {
-		return fmt.Errorf("AI 连接测试失败: %w", err)
-	}
-	return nil
 }
 
 func (s *Service) TestAliyun(input SettingsInput) error {

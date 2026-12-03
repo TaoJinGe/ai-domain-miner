@@ -21,11 +21,11 @@
 - 入口页面：设置 → AI 接口
 - 触发点：点击「测试连接」
 - 前端文件：`frontend/src/components/settings/AISettings.vue`、`SettingsDialog.vue`
-- 前端函数或事件：`testAI` → `Service.TestAI`
-- API/后端入口：Wails binding `Service.TestAI(SettingsInput)`
-- 后端核心文件：`internal/app/service.go`、`internal/ai/client.go`
-- 数据影响：不保存设置；可能产生极少量 Token
-- 状态变化：无任务状态变化
+- 前端函数或事件：`testAI` → `Service.ListAIModels` → 自动修正失效模型 → `Service.TestAI`
+- API/后端入口：Wails binding `Service.ListAIModels(SettingsInput)`、`Service.TestAI(SettingsInput)`
+- 后端核心文件：`internal/app/service_ai.go`、`internal/ai/client.go`、`internal/ai/models.go`
+- 数据影响：不保存设置；读取 `/models` 可用模型；可能产生极少量 Token
+- 状态变化：草稿中已下线的 MiniMax M2.x 模型自动切换到当前模型；生成/评分模型失效时清空并跟随默认模型
 - 关联功能：SETTINGS_SAVE_001
 - 风险等级：低
 - 验证方式：错误 Key 显示认证失败；mock server 返回 OK 时显示成功
@@ -73,7 +73,7 @@
 - 状态变化：切换预置服务商时自动填 Base URL、默认模型，并清空生成/评分模型使其跟随默认
 - 关联功能：SETTINGS_SAVE_001、SETTINGS_TEST_AI_001、SETTINGS_PROMPT_AUTOSAVE_001
 - 风险等级：低（只修改本地设置草稿；不自动发起请求）
-- 验证方式：分别选择 MiniMax/OpenAI/DeepSeek/Qwen/Moonshot，URL 与默认模型正确切换；自定义模式保留当前值；未保存时关闭不写入设置
+- 验证方式：分别选择 MiniMax/OpenAI/DeepSeek/Qwen/Moonshot，URL 与默认模型正确切换；MiniMax 当前为 M3.1-Flash / M3；自定义模式保留当前值；未保存时关闭不写入设置
 
 ## FLOW_ID：SETTINGS_ALIYUN_HELP_001
 

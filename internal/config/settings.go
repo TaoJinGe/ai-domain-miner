@@ -171,11 +171,21 @@ func (s *Settings) Normalize() error {
 	if ai.BaseURL == "" {
 		ai.BaseURL = "https://api.openai.com/v1"
 	}
+	ai.Model = strings.TrimSpace(ai.Model)
 	if ai.Model == "" {
-		ai.Model = "gpt-4o-mini"
+		ai.Model = defaultModelForBaseURL(ai.BaseURL)
+	}
+	if isRetiredMiniMaxModel(ai.Model) && isMiniMaxBaseURL(ai.BaseURL) {
+		ai.Model = "MiniMax-M3.1-Flash"
 	}
 	ai.GenerateModel = strings.TrimSpace(ai.GenerateModel)
 	ai.ScoreModel = strings.TrimSpace(ai.ScoreModel)
+	if isRetiredMiniMaxModel(ai.GenerateModel) {
+		ai.GenerateModel = ""
+	}
+	if isRetiredMiniMaxModel(ai.ScoreModel) {
+		ai.ScoreModel = ""
+	}
 	ai.Temperature = clampFloat(ai.Temperature, 0, 2)
 	ai.MaxTokens = clampInt(ai.MaxTokens, 256, 32000)
 	ai.TimeoutSec = clampInt(ai.TimeoutSec, 10, 600)

@@ -15,7 +15,7 @@ const presets: ProviderPreset[] = [
     id: "minimax",
     label: "MiniMax",
     baseUrl: "https://api.minimaxi.com/v1",
-    models: ["MiniMax-M2.7"],
+    models: ["MiniMax-M3.1-Flash", "MiniMax-M3"],
   },
   {
     id: "openai",
@@ -50,15 +50,17 @@ const presets: ProviderPreset[] = [
 ];
 
 const input = defineModel<SettingsInput>({ required: true });
-defineProps<{
+const props = defineProps<{
   keyConfigured: boolean;
   testing: boolean;
+  detectedModels: string[];
 }>();
 const emit = defineEmits<{ test: [] }>();
 
 const selectedProvider = ref(detectProvider(input.value.settings.ai.baseUrl));
 const modelOptions = computed(() => {
-  return presets.find((preset) => preset.id === selectedProvider.value)?.models ?? [];
+  const presetModels = presets.find((preset) => preset.id === selectedProvider.value)?.models ?? [];
+  return [...new Set([...presetModels, ...props.detectedModels])];
 });
 
 function normalizeBaseURL(value: string): string {
@@ -209,7 +211,7 @@ watch(
         <BaseIcon name="refresh" :size="14" :class="{ spin: testing }" />
         {{ testing ? "测试中…" : "测试连接" }}
       </button>
-      <span class="form-hint" style="margin-left: 8px">测试会向所选生成模型发送一条极短消息，可能产生少量 Token。</span>
+      <span class="form-hint" style="margin-left: 8px">测试会先读取服务商可用模型，再向所选生成模型发送一条极短消息，可能产生少量 Token。失效模型会自动切换。</span>
     </div>
   </div>
 </template>

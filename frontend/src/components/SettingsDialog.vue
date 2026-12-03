@@ -28,6 +28,7 @@ const draft = ref<SettingsInput | null>(null);
 const saving = ref(false);
 const testingAI = ref(false);
 const testingAliyun = ref(false);
+const detectedModels = ref<string[]>([]);
 
 const categories: { key: Category; label: string }[] = [
   { key: "general", label: "常规" },
@@ -51,6 +52,7 @@ watch(
       clearAliyunSecret: false,
     };
     category.value = "general";
+    detectedModels.value = [];
   },
   { immediate: true },
 );
@@ -74,13 +76,54 @@ async function testAI() {
   if (!draft.value) return;
   testingAI.value = true;
   try {
+    let models: string[] = [];
+    try {
+      models = usableModels((await Service.ListAIModels(draft.value)) ?? []);
+    } catch {
+      // Some OpenAI-compatible gateways do not expose /models; the chat test below is still authoritative.
+    }
+    detectedModels.value = models;
+    const ai = draft.value.settings.ai;
+    let changed = false;
+    if (models.length > 0) {
+      if (!ai.model.trim() || (isMiniMaxURL(ai.baseUrl) && isRetiredMiniMaxModel(ai.model))) {
+        ai.model = models[0];
+        changed = true;
+      }
+      if (ai.generateModel && isRetiredMiniMaxModel(ai.generateModel)) {
+        ai.generateModel = "";
+        changed = true;
+      }
+      if (ai.scoreModel && isRetiredMiniMaxModel(ai.scoreModel)) {
+        ai.scoreModel = "";
+        changed = true;
+      }
+    }
     await Service.TestAI(draft.value);
-    emit("toast", "AI 连接成功", "success");
+    if (changed) {
+      emit("toast", `已检测到可用模型，自动切换为 ${ai.model}；请保存设置`, "info");
+    } else {
+      emit("toast", "AI 连接成功", "success");
+    }
   } catch (error) {
     emit("toast", errorText(error), "error");
   } finally {
     testingAI.value = false;
   }
+}
+
+const modelExcludePattern = /embedding|whisper|tts|dall-e|image|audio|speech|music|rerank|moderation/i;
+
+function usableModels(models: string[]): string[] {
+  return models.filter((model) => model && !modelExcludePattern.test(model));
+}
+
+function isMiniMaxURL(baseUrl: string): boolean {
+  return baseUrl.toLowerCase().includes("minimax");
+}
+
+function isRetiredMiniMaxModel(model: string): boolean {
+  return /^minimax-m2(?:$|[.\-])/i.test(model.trim());
 }
 
 async function testAliyun() {
@@ -167,6 +210,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
               v-model="draft"
               :key-configured="bootstrap?.aiKeyConfigured ?? false"
               :testing="testingAI"
+              :detected-models="detectedModels"
               @test="testAI"
             />
             <GenerationSettings v-else-if="category === 'generation'" v-model="draft" />
