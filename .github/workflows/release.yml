@@ -61,9 +61,6 @@ jobs:
           - os: windows-latest
             platform: windows
             arch: arm64
-          - os: ubuntu-24.04
-            platform: linux
-            arch: amd64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
