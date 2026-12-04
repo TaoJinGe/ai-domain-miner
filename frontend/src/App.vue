@@ -16,7 +16,6 @@ import AppTitleBar from "./components/AppTitleBar.vue";
 import PromptPanel from "./components/PromptPanel.vue";
 import ResultsPanel from "./components/ResultsPanel.vue";
 import SettingsDialog from "./components/SettingsDialog.vue";
-import StatsBar from "./components/StatsBar.vue";
 import StatusBar from "./components/StatusBar.vue";
 import ToastHost from "./components/ToastHost.vue";
 import BaseIcon from "./components/BaseIcon.vue";
@@ -249,7 +248,6 @@ function errorText(error: unknown): string {
           @start-scanning="startScanning"
           @stop="stopMining"
         />
-        <StatsBar :stats="stats" :state="state" />
         <ResultsPanel :stats="stats" :state="state" :refresh-key="statsKey" @toast="pushToast" />
       </main>
       <StatusBar :bootstrap="bootstrap" :state="state" :stats="stats" />
