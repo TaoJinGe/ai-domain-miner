@@ -38,8 +38,8 @@ func (e *Engine) scoreItems(ctx context.Context, providers *Providers, items []s
 		concurrency = 16
 	}
 	chunkSize := settings.AI.ScorePerRound
-	if chunkSize < 1 || chunkSize > 20 {
-		chunkSize = 20
+	if chunkSize < 1 || chunkSize > 10 {
+		chunkSize = 10
 	}
 	chunks := splitDomainsBySize(items, chunkSize)
 	if concurrency > len(chunks) {
@@ -75,6 +75,7 @@ func (e *Engine) scoreItems(ctx context.Context, providers *Providers, items []s
 	e.high += highCount
 	e.errors = 0
 	e.lastMsg = fmt.Sprintf("完成 %d 个域名评分，其中 9 分以上 %d 个；本轮 %d 个未获评分已延后", marked, highCount, len(missing))
+	logging.Infof("score batch done marked=%d high=%d missing=%d chunks=%d", marked, highCount, len(missing), len(chunks))
 	e.saveLocked()
 	e.mu.Unlock()
 	e.publish()

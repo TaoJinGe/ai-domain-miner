@@ -30,9 +30,10 @@ func (c *Client) ScoreStream(ctx context.Context, req ScoreRequest,
 			{Role: "system", Content: scoringSystemPrompt(req.CustomPrompt, req.Review)},
 			{Role: "user", Content: scoringUserPrompt(req)},
 		},
-		Temperature: c.cfg.Temperature,
-		MaxTokens:   c.cfg.MaxTokens,
-		Stream:      true,
+		Temperature:     c.cfg.Temperature,
+		MaxTokens:       c.cfg.MaxTokens,
+		Stream:          true,
+		ReasoningEffort: reasoningEffortFor(c.cfg.ScoreModelName()),
 	})
 	if err != nil {
 		return nil, Usage{}, err
