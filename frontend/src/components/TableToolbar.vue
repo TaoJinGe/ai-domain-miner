@@ -61,6 +61,22 @@ async function startScanAbove() {
   }
 }
 
+async function scorePage() {
+  if (props.pageIds.length === 0) {
+    emit("toast", "当前页没有可打分的域名", "warning");
+    return;
+  }
+  working.value = true;
+  try {
+    await Service.RescoreDomains(props.pageIds);
+    emit("toast", `已提交当前页 ${props.pageIds.length} 个域名打分`, "success");
+  } catch (error) {
+    emit("toast", errorText(error), "error");
+  } finally {
+    working.value = false;
+  }
+}
+
 async function detectPage() {
   if (props.pageIds.length === 0) {
     emit("toast", "当前页没有可检测的域名", "warning");
@@ -91,6 +107,9 @@ async function stopScoring() {
   <div class="table-toolbar">
     <button class="btn small" :disabled="busy || working" @click="scoreAllAvailable">
       <BaseIcon name="sparkles" :size="13" />一键批量打分
+    </button>
+    <button class="btn small" :disabled="busy || working || pageIds.length === 0" @click="scorePage">
+      <BaseIcon name="sparkles" :size="12" />打分当前页
     </button>
     <button class="btn danger small" :disabled="state?.phase !== 'scoring'" @click="stopScoring">
       <BaseIcon name="stop" :size="11" />停止打分
