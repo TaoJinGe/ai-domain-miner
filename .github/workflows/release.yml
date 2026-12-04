@@ -116,6 +116,9 @@ jobs:
       - name: Build and package Windows
         if: matrix.platform == 'windows'
         shell: pwsh
+        env:
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
         run: |
           $env:VERSION = "${{ needs.prepare.outputs.version }}"
           $env:PATH = "$(go env GOPATH)\bin;$env:PATH"
@@ -129,8 +132,27 @@ jobs:
 
           wails3 task windows:build ARCH=$arch
           wails3 generate webview2bootstrapper -dir build\windows\inno
+
+          $signTool = Get-ChildItem "$env:ProgramFiles(x86)\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          $pfx = Join-Path $env:RUNNER_TEMP "code-signing.pfx"
+          if ($env:WINDOWS_CERT_PFX_BASE64) {
+            if (-not $signTool) { throw "signtool.exe not found" }
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERT_PFX_BASE64))
+            & $signTool sign /fd SHA256 /td SHA256 /tr "http://timestamp.digicert.com" /f $pfx /p $env:WINDOWS_CERT_PASSWORD "bin\ai-domain-miner.exe"
+            if ($LASTEXITCODE -ne 0) { throw "Authenticode signing of app failed" }
+          } else {
+            Write-Warning "WINDOWS_CERT_PFX_BASE64 is not configured; Windows artifacts will be unsigned."
+          }
+
           & $iscc "/DMyAppVersion=$env:VERSION" "/DMyArch=$innoArch" "/DMyArchShort=$arch" "build\windows\inno\setup.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          if ($env:WINDOWS_CERT_PFX_BASE64) {
+            & $signTool sign /fd SHA256 /td SHA256 /tr "http://timestamp.digicert.com" /f $pfx /p $env:WINDOWS_CERT_PASSWORD "bin\ai-domain-miner-$arch-installer.exe"
+            if ($LASTEXITCODE -ne 0) { throw "Authenticode signing of installer failed" }
+            Remove-Item $pfx -Force
+          }
 
           New-Item -ItemType Directory -Force release | Out-Null
           $suffix = "AI-Domain-Miner-v$env:VERSION-windows-$arch"

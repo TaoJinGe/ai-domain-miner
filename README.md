@@ -220,7 +220,7 @@ wails3 build
 - 下载时实时显示进度；安装前验证 `SHA256SUMS.txt` 和 `<asset>.sig` Ed25519 签名。
 - 使用 Wails v3 内置 Updater 完成原子替换，更新失败不会删除当前可执行版本。
 - 配置、SQLite 数据库、日志和系统凭据独立于安装目录，更新与覆盖安装不会清理用户数据。
-- 未配置 Windows Authenticode 与 Apple Developer 证书，因此系统级 SmartScreen/Gatekeeper 提示仍可能存在；这不影响项目级 Ed25519 更新签名校验。
+- 未配置 Windows Authenticode 与 Apple Developer 证书，因此系统级 SmartScreen/Gatekeeper 提示仍可能存在；这不影响项目级 Ed25519 更新签名校验。Windows 签名证书配置见 [`docs/CODE_SIGNING.md`](docs/CODE_SIGNING.md)。
 
 签名公钥固定在 `internal/update/constants.go`，私钥只存在于 GitHub Actions Secret `UPDATE_SIGNING_KEY`。客户端不包含 GitHub Token。
 
