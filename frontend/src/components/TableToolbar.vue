@@ -108,14 +108,14 @@ async function stopScoring() {
     <button class="btn small" :disabled="busy || working" @click="scoreAllAvailable">
       <BaseIcon name="sparkles" :size="13" />一键批量打分
     </button>
-    <button class="btn small" :disabled="busy || working || pageIds.length === 0" @click="scorePage">
-      <BaseIcon name="sparkles" :size="12" />打分当前页
+    <button class="btn small" :disabled="busy || working || pageIds.length === 0" title="只给当前页未评分域名做 AI 打分" @click="scorePage">
+      <BaseIcon name="sparkles" :size="12" />域名AI打分
     </button>
     <button class="btn danger small" :disabled="state?.phase !== 'scoring'" @click="stopScoring">
       <BaseIcon name="stop" :size="11" />停止打分
     </button>
-    <button class="btn small" :disabled="busy || working || pageIds.length === 0" @click="detectPage">
-      <BaseIcon name="play" :size="12" />检测当前页
+    <button class="btn small" :disabled="busy || working || pageIds.length === 0" title="只检测当前页域名" @click="detectPage">
+      <BaseIcon name="play" :size="12" />域名注册检测
     </button>
     <button class="btn small" :disabled="busy || working" @click="requeryAll">
       <BaseIcon name="refresh" :size="13" />重复检测全部
