@@ -9,12 +9,13 @@ const props = defineProps<{
   state: Snapshot | null;
   busy: boolean;
   pageIds: number[];
+  qualityScore: number;
 }>();
 const emit = defineEmits<{
   toast: [message: string, kind: "success" | "error" | "warning" | "info"];
+  qualityChange: [value: number];
 }>();
 const working = ref(false);
-const minScore = ref(Number(localStorage.getItem("minDetectScore") ?? "7"));
 
 function errorText(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -49,9 +50,7 @@ async function requeryAll() {
 async function startScanAbove() {
   working.value = true;
   try {
-    const value = Math.max(0, Math.min(10, Number(minScore.value) || 0));
-    minScore.value = value;
-    localStorage.setItem("minDetectScore", String(value));
+    const value = Math.max(0, Math.min(10, Number(props.qualityScore) || 0));
     await Service.StartScanningAbove(value);
     emit("toast", `开始检测分数 ≥ ${value.toFixed(1)} 的待测域名`, "success");
   } catch (error) {
@@ -59,6 +58,16 @@ async function startScanAbove() {
   } finally {
     working.value = false;
   }
+}
+
+function adjustQuality(delta: number) {
+  setQuality(props.qualityScore + delta);
+}
+
+function setQuality(value: number) {
+  const next = Math.max(0, Math.min(10, Math.round((Number(value) || 0) * 10) / 10));
+  localStorage.setItem("qualityScore", String(next));
+  emit("qualityChange", next);
 }
 
 async function scorePage() {
@@ -121,8 +130,17 @@ async function stopScoring() {
       <BaseIcon name="refresh" :size="13" />重复检测全部
     </button>
     <span class="score-filter">
-      检测分数≥
-      <input v-model.number="minScore" type="number" min="0" max="10" step="0.1" />
+      质量分界
+      <button class="step-btn" title="降低 0.5 分" @click="adjustQuality(-0.5)">−</button>
+      <input
+        :value="qualityScore"
+        type="number"
+        min="0"
+        max="10"
+        step="0.1"
+        @change="setQuality(Number(($event.target as HTMLInputElement).value))"
+      />
+      <button class="step-btn" title="提高 0.5 分" @click="adjustQuality(0.5)">＋</button>
     </span>
     <button class="btn small" :disabled="busy || working" @click="startScanAbove">
       <BaseIcon name="play" :size="12" />按分数检测
@@ -157,5 +175,16 @@ async function stopScoring() {
   background: var(--surface);
   color: var(--text);
   font-size: 12px;
+}
+.step-btn {
+  width: 22px;
+  height: 24px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
 }
 </style>

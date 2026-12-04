@@ -1,30 +1,24 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import type { Stats } from "../api";
 import { formatCompact } from "../utils/format";
 import { TABS, type TabKey } from "../types/ui";
 
+interface TabCounts {
+  query: number;
+  available: number;
+  unavailable: number;
+  unscored: number;
+  low: number;
+}
+
 const props = defineProps<{
   active: TabKey;
-  stats: Stats | null;
+  counts: TabCounts | null;
   busy: boolean;
 }>();
 const emit = defineEmits<{
   change: [tab: TabKey];
   export: [];
 }>();
-
-const counts = computed<Record<TabKey, number>>(() => ({
-  available: props.stats?.available ?? 0,
-  unavailable: props.stats?.unavailable ?? 0,
-  scanned: props.stats?.scanned ?? 0,
-  pending: props.stats?.pending ?? 0,
-  unscored: props.stats?.unscored ?? 0,
-  high: props.stats?.high8 ?? 0,
-  low: props.stats?.low8 ?? 0,
-  failed: props.stats?.failed ?? 0,
-  all: props.stats?.generated ?? 0,
-}));
 </script>
 
 <template>
@@ -37,7 +31,7 @@ const counts = computed<Record<TabKey, number>>(() => ({
       @click="emit('change', tab.key)"
     >
       {{ tab.label }}
-      <span class="count">{{ formatCompact(counts[tab.key]) }}</span>
+      <span class="count">{{ formatCompact(props.counts?.[tab.key] ?? 0) }}</span>
     </button>
     <div class="tabs-spacer"></div>
     <button class="icon-btn" title="导出当前筛选结果" :disabled="busy" @click="emit('export')">

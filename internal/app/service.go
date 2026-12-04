@@ -61,6 +61,10 @@ func (s *Service) GetStats() (store.Stats, error) {
 	return s.controller.DB.Stats(context.Background())
 }
 
+func (s *Service) GetTabCounts(quality float64) (store.TabCounts, error) {
+	return s.controller.DB.TabCounts(context.Background(), quality)
+}
+
 func (s *Service) GetMinerState() miner.Snapshot {
 	return s.controller.Engine.Snapshot()
 }

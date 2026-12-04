@@ -99,6 +99,9 @@ function sort(key: SortKey | null) {
           </td>
           <td class="col-domain">
             <span class="domain-name" :title="item.domain">{{ item.domain }}</span>
+            <button class="domain-copy" title="复制域名" @click.stop="emit('copy', [item])">
+              <BaseIcon name="copy" :size="12" />
+            </button>
           </td>
           <td class="col-score">
             <span v-if="item.score !== null" class="score-cell">

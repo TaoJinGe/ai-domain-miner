@@ -81,7 +81,7 @@ async function exportAll() {
   try {
     const result = await Service.ExportDomains({
       query: {
-        tab: "all", search: "", status: "all", minScore: null, maxScore: null,
+        tab: "all", search: "", status: "all", qualityScore: 8, minScore: null, maxScore: null,
         minLen: 0, maxLen: 0, sortBy: "generatedAt", sortDesc: true, page: 1, pageSize: 100,
       },
       ids: null,

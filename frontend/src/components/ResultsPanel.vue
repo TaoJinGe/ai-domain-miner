@@ -16,19 +16,20 @@ const props = defineProps<{
 const emit = defineEmits<{
   toast: [message: string, kind: "success" | "error" | "warning" | "info"];
 }>();
-
 const items = ref<Domain[]>([]);
 const total = ref(0);
 const loading = ref(false);
 const actionBusy = ref(false);
+const tabCounts = ref<any>(null);
 const selectedMap = ref(new Map<number, Domain>());
 const selectedIds = computed(() => Array.from(selectedMap.value.keys()));
 const selectedItems = computed(() => Array.from(selectedMap.value.values()));
 
 const query = ref<TableQuery>({
-  tab: "available",
+  tab: "unscored",
   search: "",
   status: "all",
+  qualityScore: Number(localStorage.getItem("qualityScore") ?? "8"),
   minScore: null,
   maxScore: null,
   minLen: null,
@@ -48,6 +49,7 @@ function toDomainQuery() {
     tab: query.value.tab,
     search: query.value.search.trim(),
     status: query.value.status,
+    qualityScore: query.value.qualityScore,
     minScore: query.value.minScore,
     maxScore: query.value.maxScore,
     minLen: query.value.minLen ?? 0,
@@ -63,10 +65,14 @@ async function load() {
   const id = ++requestID;
   loading.value = true;
   try {
-    const page = await Service.ListDomains(toDomainQuery());
+    const [page, counts] = await Promise.all([
+      Service.ListDomains(toDomainQuery()),
+      Service.GetTabCounts(query.value.qualityScore),
+    ]);
     if (id !== requestID) return;
     items.value = page.items ?? [];
     total.value = page.total;
+    tabCounts.value = counts;
   } catch (error) {
     if (id !== requestID) return;
     emit("toast", errorText(error), "error");
@@ -87,7 +93,7 @@ watch(
 );
 
 watch(
-  () => [query.value.search, query.value.status, query.value.minScore, query.value.maxScore, query.value.minLen, query.value.maxLen, query.value.tab],
+  () => [query.value.search, query.value.status, query.value.qualityScore, query.value.minScore, query.value.maxScore, query.value.minLen, query.value.maxLen, query.value.tab],
   () => {
     query.value.page = 1;
   },
@@ -104,8 +110,8 @@ watch(
 watch(
   () => props.stats?.generated ?? 0,
   (generated, previous) => {
-    if (generated > previous && query.value.tab !== "all") {
-      query.value.tab = "all";
+    if (generated > previous && query.value.tab !== "unscored") {
+      query.value.tab = "unscored";
       query.value.page = 1;
     }
   },
@@ -253,12 +259,12 @@ function errorText(error: unknown): string {
   <section class="results-panel">
     <ResultsTabs
       :active="query.tab"
-      :stats="props.stats"
+      :counts="tabCounts"
       :busy="actionBusy"
       @change="selectTab"
       @export="exportRows([])"
     />
-    <TableToolbar :state="state" :busy="actionBusy" :page-ids="items.map((d) => d.id)" @toast="(message, kind) => emit('toast', message, kind)" />
+    <TableToolbar :state="state" :busy="actionBusy" :page-ids="items.map((d) => d.id)" :quality-score="query.qualityScore" @quality-change="query.qualityScore = $event; query.page = 1" @toast="(message, kind) => emit('toast', message, kind)" />
     <FilterBar :query="query" @update="updateQuery" @reset="resetFilters" />
     <BatchBar
       v-if="selectedIds.length > 0"

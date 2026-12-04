@@ -67,11 +67,21 @@ func TestStoreFlow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if page.Total != 2 || len(page.Items) != 2 {
-		t.Fatalf("available page: %+v", page)
+	if page.Total != 1 || len(page.Items) != 1 || page.Items[0].Domain != "alpha.com" {
+		t.Fatalf("available page should only contain scored alpha: %+v", page)
 	}
-	if page.Items[1].Domain != "gamma.com" {
-		t.Fatalf("expected unrescored gamma second, got %s", page.Items[1].Domain)
+	unscoredPage, err := db.ListDomains(ctx, DomainQuery{Tab: TabUnscored, Page: 1, PageSize: 100})
+	if err != nil || unscoredPage.Total != 2 {
+		t.Fatalf("unscored page should contain both unscored domains: %+v %v", unscoredPage, err)
+	}
+	foundGamma := false
+	for _, item := range unscoredPage.Items {
+		if item.Domain == "gamma.com" {
+			foundGamma = true
+		}
+	}
+	if !foundGamma {
+		t.Fatalf("unscored page missing gamma: %+v", unscoredPage)
 	}
 	stats, err := db.Stats(ctx)
 	if err != nil {

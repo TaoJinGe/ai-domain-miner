@@ -11,11 +11,12 @@ const (
 
 	TabAvailable   = "available"
 	TabUnavailable = "unavailable"
+	TabQuery       = "query"
+	TabUnscored    = "unscored"
+	TabLow         = "low"
 	TabScanned     = "scanned"
 	TabPending     = "pending"
-	TabUnscored    = "unscored"
 	TabHigh        = "high"
-	TabLow         = "low"
 	TabFailed      = "failed"
 	TabAll         = "all"
 )
@@ -60,12 +61,21 @@ type DomainQuery struct {
 	Status   string   `json:"status"`
 	MinScore *float64 `json:"minScore"`
 	MaxScore *float64 `json:"maxScore"`
+	Quality  float64  `json:"qualityScore"`
 	MinLen   int      `json:"minLen"`
 	MaxLen   int      `json:"maxLen"`
 	SortBy   string   `json:"sortBy"`
 	SortDesc bool     `json:"sortDesc"`
 	Page     int      `json:"page"`
 	PageSize int      `json:"pageSize"`
+}
+
+type TabCounts struct {
+	Query       int64 `json:"query"`
+	Available   int64 `json:"available"`
+	Unavailable int64 `json:"unavailable"`
+	Unscored    int64 `json:"unscored"`
+	Low         int64 `json:"low"`
 }
 
 type Stats struct {
@@ -96,10 +106,10 @@ type Prompt struct {
 
 func validTab(tab string) string {
 	switch tab {
-	case TabAvailable, TabUnavailable, TabScanned, TabPending, TabUnscored, TabHigh, TabLow, TabFailed, TabAll:
+	case TabAvailable, TabUnavailable, TabQuery, TabUnscored, TabLow, TabScanned, TabPending, TabHigh, TabFailed, TabAll:
 		return tab
 	default:
-		return TabAvailable
+		return TabQuery
 	}
 }
 

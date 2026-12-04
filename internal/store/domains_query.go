@@ -115,11 +115,20 @@ func scanDomains(rows *sql.Rows) ([]Domain, error) {
 func buildWhere(q DomainQuery) (string, []any) {
 	conds := make([]string, 0, 8)
 	args := make([]any, 0, 8)
+	quality := q.Quality
+	if quality <= 0 {
+		quality = 8
+	}
 	switch q.Tab {
 	case TabAvailable:
-		conds = append(conds, "registrable = 1")
+		conds = append(conds, "score >= ? AND registrable = 1")
+		args = append(args, quality)
 	case TabUnavailable:
-		conds = append(conds, "status IN ('registered','reserved')")
+		conds = append(conds, "score >= ? AND status IN ('registered','reserved')")
+		args = append(args, quality)
+	case TabQuery:
+		conds = append(conds, "score >= ? AND status IN ('pending','failed','unknown')")
+		args = append(args, quality)
 	case TabScanned:
 		conds = append(conds, "checked_at IS NOT NULL")
 	case TabPending:
@@ -127,9 +136,11 @@ func buildWhere(q DomainQuery) (string, []any) {
 	case TabUnscored:
 		conds = append(conds, "score IS NULL")
 	case TabHigh:
-		conds = append(conds, "score >= 8 AND status IN ('pending','available','premium')")
+		conds = append(conds, "score >= ? AND status IN ('pending','available','premium')")
+		args = append(args, quality)
 	case TabLow:
-		conds = append(conds, "score < 8 AND status IN ('pending','available','premium')")
+		conds = append(conds, "score < ?")
+		args = append(args, quality)
 	case TabFailed:
 		conds = append(conds, "status IN ('failed','unknown')")
 	}

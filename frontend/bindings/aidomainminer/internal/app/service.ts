@@ -82,6 +82,10 @@ export function GetStats(): $CancellablePromise<store$0.Stats> {
     return $Call.ByID(3100590068);
 }
 
+export function GetTabCounts(quality: number): $CancellablePromise<store$0.TabCounts> {
+    return $Call.ByID(3698139784, quality);
+}
+
 export function GetUpdateStatus(): $CancellablePromise<update$0.Status> {
     return $Call.ByID(3740666838);
 }

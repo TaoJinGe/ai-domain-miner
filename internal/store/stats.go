@@ -37,6 +37,23 @@ func (d *DB) Stats(ctx context.Context) (Stats, error) {
 	return s, nil
 }
 
+func (d *DB) TabCounts(ctx context.Context, quality float64) (TabCounts, error) {
+	if quality <= 0 {
+		quality = 8
+	}
+	var c TabCounts
+	err := d.sql.QueryRowContext(ctx, `SELECT
+		COALESCE(SUM(CASE WHEN score >= ? AND status IN ('pending','failed','unknown') THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN score >= ? AND registrable=1 THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN score >= ? AND status IN ('registered','reserved') THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN score IS NULL THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN score < ? THEN 1 ELSE 0 END),0)
+		FROM domains`, quality, quality, quality, quality).Scan(
+		&c.Query, &c.Available, &c.Unavailable, &c.Unscored, &c.Low,
+	)
+	return c, err
+}
+
 func (d *DB) CountDomains(ctx context.Context) (int64, error) {
 	var n int64
 	err := d.sql.QueryRowContext(ctx, `SELECT COUNT(*) FROM domains`).Scan(&n)
