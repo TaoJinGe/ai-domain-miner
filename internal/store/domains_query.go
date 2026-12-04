@@ -126,6 +126,10 @@ func buildWhere(q DomainQuery) (string, []any) {
 		conds = append(conds, "status = 'pending'")
 	case TabUnscored:
 		conds = append(conds, "score IS NULL")
+	case TabHigh:
+		conds = append(conds, "score >= 8")
+	case TabLow:
+		conds = append(conds, "score < 8")
 	case TabFailed:
 		conds = append(conds, "status IN ('failed','unknown')")
 	}

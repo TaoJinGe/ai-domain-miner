@@ -21,7 +21,7 @@ const items = computed(() => [
   },
   { label: "待评分", value: formatNumber(props.stats?.unscored), title: "可注册但尚未评分" },
   { label: "已评分", value: formatNumber(props.stats?.scored), title: "已完成 AI 评分" },
-  { label: "9分以上", value: formatNumber(props.stats?.highScore), title: "AI 评分 ≥ 9.0" },
+  { label: "8分以上", value: formatNumber(props.stats?.high8), title: "AI 评分 ≥ 8.0" },
   { label: "Token 消耗", value: formatCompact(props.stats?.tokens), title: "累计 AI Token 消耗" },
   { label: "本次运行", value: formatDuration(props.state?.elapsedSeconds), title: "本次运行时间" },
 ]);

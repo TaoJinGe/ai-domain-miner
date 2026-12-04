@@ -108,8 +108,8 @@ const autosaveText = computed(() => {
       <button class="btn danger compact" :disabled="!generatingRunning" @click="emit('stop')">
         <BaseIcon name="stop" :size="11" />关闭生成
       </button>
-      <button class="btn primary compact" :disabled="running" @click="emit('start-scanning')">
-        <BaseIcon name="play" :size="13" />开始检测
+      <button class="btn primary compact" :disabled="running" title="检测所有待扫描域名" @click="emit('start-scanning')">
+        <BaseIcon name="play" :size="13" />检测全部
       </button>
       <button class="btn danger compact" :disabled="!scanningRunning" @click="emit('stop')">
         <BaseIcon name="stop" :size="11" />关闭检测

@@ -20,6 +20,8 @@ const counts = computed<Record<TabKey, number>>(() => ({
   scanned: props.stats?.scanned ?? 0,
   pending: props.stats?.pending ?? 0,
   unscored: props.stats?.unscored ?? 0,
+  high: props.stats?.high8 ?? 0,
+  low: props.stats?.low8 ?? 0,
   failed: props.stats?.failed ?? 0,
   all: props.stats?.generated ?? 0,
 }));

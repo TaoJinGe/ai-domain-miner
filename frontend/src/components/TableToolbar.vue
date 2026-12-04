@@ -8,6 +8,7 @@ import LiveActivity from "./LiveActivity.vue";
 const props = defineProps<{
   state: Snapshot | null;
   busy: boolean;
+  pageIds: number[];
 }>();
 const emit = defineEmits<{
   toast: [message: string, kind: "success" | "error" | "warning" | "info"];
@@ -60,6 +61,22 @@ async function startScanAbove() {
   }
 }
 
+async function detectPage() {
+  if (props.pageIds.length === 0) {
+    emit("toast", "当前页没有可检测的域名", "warning");
+    return;
+  }
+  working.value = true;
+  try {
+    await Service.RequeryDomains(props.pageIds);
+    emit("toast", `已提交当前页 ${props.pageIds.length} 个域名检测`, "success");
+  } catch (error) {
+    emit("toast", errorText(error), "error");
+  } finally {
+    working.value = false;
+  }
+}
+
 async function stopScoring() {
   try {
     await Service.StopScoring();
@@ -77,6 +94,9 @@ async function stopScoring() {
     </button>
     <button class="btn danger small" :disabled="state?.phase !== 'scoring'" @click="stopScoring">
       <BaseIcon name="stop" :size="11" />停止打分
+    </button>
+    <button class="btn small" :disabled="busy || working || pageIds.length === 0" @click="detectPage">
+      <BaseIcon name="play" :size="12" />检测当前页
     </button>
     <button class="btn small" :disabled="busy || working" @click="requeryAll">
       <BaseIcon name="refresh" :size="13" />重复检测全部

@@ -4,6 +4,8 @@ export type TabKey =
   | "scanned"
   | "pending"
   | "unscored"
+  | "high"
+  | "low"
   | "failed"
   | "all";
 
@@ -18,6 +20,8 @@ export const TABS: TabDef[] = [
   { key: "scanned", label: "已扫描" },
   { key: "pending", label: "待扫描" },
   { key: "unscored", label: "待评分" },
+  { key: "high", label: "高分 8+" },
+  { key: "low", label: "低分 <8" },
   { key: "failed", label: "查询失败" },
   { key: "all", label: "全部历史" },
 ];

@@ -14,6 +14,8 @@ const (
 	TabScanned     = "scanned"
 	TabPending     = "pending"
 	TabUnscored    = "unscored"
+	TabHigh        = "high"
+	TabLow         = "low"
 	TabFailed      = "failed"
 	TabAll         = "all"
 )
@@ -75,6 +77,8 @@ type Stats struct {
 	Unscored    int64 `json:"unscored"`
 	Scored      int64 `json:"scored"`
 	HighScore   int64 `json:"highScore"`
+	High8       int64 `json:"high8"`
+	Low8        int64 `json:"low8"`
 	Failed      int64 `json:"failed"`
 	Reserved    int64 `json:"reserved"`
 	Premium     int64 `json:"premium"`
@@ -92,7 +96,7 @@ type Prompt struct {
 
 func validTab(tab string) string {
 	switch tab {
-	case TabAvailable, TabUnavailable, TabScanned, TabPending, TabUnscored, TabFailed, TabAll:
+	case TabAvailable, TabUnavailable, TabScanned, TabPending, TabUnscored, TabHigh, TabLow, TabFailed, TabAll:
 		return tab
 	default:
 		return TabAvailable

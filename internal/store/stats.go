@@ -16,12 +16,15 @@ func (d *DB) Stats(ctx context.Context) (Stats, error) {
 		COALESCE(SUM(CASE WHEN score IS NULL THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN score IS NOT NULL THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN score >= 9 THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN score >= 8 THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN score < 8 THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN status IN ('failed','unknown') THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN status='reserved' THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN status='premium' THEN 1 ELSE 0 END),0)
 		FROM domains`).Scan(
 		&s.Generated, &s.Scanned, &s.Pending, &s.Unavailable, &s.Available,
-		&s.Unscored, &s.Scored, &s.HighScore, &s.Failed, &s.Reserved, &s.Premium,
+		&s.Unscored, &s.Scored, &s.HighScore, &s.High8, &s.Low8,
+		&s.Failed, &s.Reserved, &s.Premium,
 	)
 	if err != nil {
 		return s, fmt.Errorf("读取统计失败: %w", err)

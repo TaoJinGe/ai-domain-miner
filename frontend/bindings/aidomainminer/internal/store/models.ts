@@ -66,6 +66,8 @@ export interface Stats {
     "unscored": number;
     "scored": number;
     "highScore": number;
+    "high8": number;
+    "low8": number;
     "failed": number;
     "reserved": number;
     "premium": number;
