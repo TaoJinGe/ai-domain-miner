@@ -18,6 +18,7 @@ const emit = defineEmits<{
   qualityChange: [value: number];
 }>();
 const working = ref(false);
+const batchLoop = ref(false);
 
 function errorText(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -25,14 +26,57 @@ function errorText(error: unknown): string {
   return "操作失败，请稍后重试";
 }
 
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function waitForScoring() {
+  for (let i = 0; i < 180; i++) {
+    const state = await Service.GetMinerState();
+    if (state.phase !== "scoring") return;
+    await sleep(1000);
+  }
+}
+
 async function scoreAllAvailable() {
+  if (working.value) return;
   working.value = true;
+  batchLoop.value = true;
+  let lastScored = (await Service.GetStats()).scored;
+  let stale = 0;
+  let batches = 0;
   try {
-    const count = await Service.RescoreAllAvailable();
-    emit("toast", `已加入批量打分：${count} 个未评分域名`, "success");
+    while (batchLoop.value) {
+      let count = 0;
+      try {
+        count = await Service.RescoreAllAvailable();
+      } catch (error) {
+        const message = errorText(error);
+        if (message.includes("没有未评分") || message.includes("没有待评分")) break;
+        throw error;
+      }
+      if (count === 0) break;
+      batches++;
+      emit("toast", `第 ${batches} 批：正在给 ${count} 个未评分域名打分…`, "info");
+      await waitForScoring();
+      if (!batchLoop.value) break;
+      const stats = await Service.GetStats();
+      if (stats.scored <= lastScored) {
+        stale++;
+        if (stale >= 2) {
+          emit("toast", "连续两批没有新增评分，已停止以避免重复消耗 Token", "warning");
+          break;
+        }
+      } else {
+        stale = 0;
+      }
+      lastScored = stats.scored;
+    }
+    if (batchLoop.value) emit("toast", "全部未评分域名已处理完成", "success");
   } catch (error) {
     emit("toast", errorText(error), "error");
   } finally {
+    batchLoop.value = false;
     working.value = false;
   }
 }
@@ -70,22 +114,6 @@ function setQuality(value: number) {
   const next = Math.max(0, Math.min(10, Math.round((Number(value) || 0) * 10) / 10));
   localStorage.setItem("qualityScore", String(next));
   emit("qualityChange", next);
-}
-
-async function scorePage() {
-  if (props.pageIds.length === 0) {
-    emit("toast", "当前页没有可打分的域名", "warning");
-    return;
-  }
-  working.value = true;
-  try {
-    await Service.RescoreDomains(props.pageIds);
-    emit("toast", `已提交当前页 ${props.pageIds.length} 个域名打分`, "success");
-  } catch (error) {
-    emit("toast", errorText(error), "error");
-  } finally {
-    working.value = false;
-  }
 }
 
 async function detectPage() {
@@ -148,8 +176,11 @@ async function exportPage() {
 }
 
 async function stopScoring() {
+  batchLoop.value = false;
   try {
-    await Service.StopScoring();
+    if (props.state?.phase === "scoring") {
+      await Service.StopScoring();
+    }
     emit("toast", "已停止批量打分", "success");
   } catch (error) {
     emit("toast", errorText(error), "error");
@@ -159,13 +190,10 @@ async function stopScoring() {
 
 <template>
   <div class="table-toolbar">
-    <button class="btn small" :disabled="busy || working" @click="scoreAllAvailable">
-      <BaseIcon name="sparkles" :size="13" />一键批量打分
+    <button class="btn small" :disabled="busy || working" title="给所有未评分域名打分，直到全部完成并分类" @click="scoreAllAvailable">
+      <BaseIcon name="sparkles" :size="13" />域名AI打分
     </button>
-    <button class="btn small" :disabled="busy || working || pageIds.length === 0" title="只给当前页未评分域名做 AI 打分" @click="scorePage">
-      <BaseIcon name="sparkles" :size="12" />域名AI打分
-    </button>
-    <button class="btn danger small" :disabled="state?.phase !== 'scoring'" @click="stopScoring">
+    <button class="btn danger small" :disabled="!working && state?.phase !== 'scoring'" @click="stopScoring">
       <BaseIcon name="stop" :size="11" />停止打分
     </button>
     <button class="btn small" :disabled="busy || working || pageIds.length === 0" title="只检测当前页域名" @click="detectPage">
