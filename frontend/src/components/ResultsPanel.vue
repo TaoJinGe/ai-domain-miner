@@ -264,7 +264,7 @@ function errorText(error: unknown): string {
       @change="selectTab"
       @export="exportRows([])"
     />
-    <TableToolbar :state="state" :busy="actionBusy" :page-ids="items.map((d) => d.id)" :quality-score="query.qualityScore" @quality-change="query.qualityScore = $event; query.page = 1" @toast="(message, kind) => emit('toast', message, kind)" />
+    <TableToolbar :state="state" :busy="actionBusy" :page-ids="items.map((d) => d.id)" :quality-score="query.qualityScore" :query="query" @quality-change="query.qualityScore = $event; query.page = 1" @toast="(message, kind) => emit('toast', message, kind)" />
     <FilterBar :query="query" @update="updateQuery" @reset="resetFilters" />
     <BatchBar
       v-if="selectedIds.length > 0"

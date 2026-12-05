@@ -98,10 +98,11 @@ func (s *Service) ExportDomains(req ExportRequest) (ExportResult, error) {
 	if app == nil {
 		return ExportResult{}, errors.New("窗口尚未就绪")
 	}
-	name := "domains-" + time.Now().Format("20060102-150405") + ".csv"
+	name := "domains-" + time.Now().Format("20060102-150405") + ".xlsx"
 	path, err := app.Dialog.SaveFile().
 		SetMessage("导出域名表格").
 		SetFilename(name).
+		AddFilter("Excel 工作簿", "*.xlsx").
 		AddFilter("CSV 表格", "*.csv").
 		AddFilter("TXT 文本", "*.txt").
 		PromptForSingleSelection()
@@ -111,8 +112,10 @@ func (s *Service) ExportDomains(req ExportRequest) (ExportResult, error) {
 	if strings.TrimSpace(path) == "" {
 		return ExportResult{Cancelled: true}, nil
 	}
-	if ext := strings.ToLower(filepath.Ext(path)); ext != ".csv" && ext != ".txt" {
-		path += ".csv"
+	switch ext := strings.ToLower(filepath.Ext(path)); ext {
+	case ".xlsx", ".csv", ".txt":
+	default:
+		path += ".xlsx"
 	}
 	if err := exporter.Write(path, rows, req.PrefixOnly); err != nil {
 		return ExportResult{}, fmt.Errorf("导出失败: %w", err)

@@ -13,6 +13,9 @@ import (
 
 func Write(path string, rows []store.Domain, prefixOnly bool) error {
 	ext := strings.ToLower(filepath.Ext(path))
+	if ext == ".xlsx" {
+		return writeXLSX(path, rows, prefixOnly)
+	}
 	if ext == ".csv" {
 		return writeCSV(path, rows, prefixOnly)
 	}

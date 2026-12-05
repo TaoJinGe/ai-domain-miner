@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { Service, type Snapshot } from "../api";
+import type { TableQuery } from "../types/ui";
 import BaseIcon from "./BaseIcon.vue";
 import ClearTableButton from "./ClearTableButton.vue";
 import LiveActivity from "./LiveActivity.vue";
@@ -10,6 +11,7 @@ const props = defineProps<{
   busy: boolean;
   pageIds: number[];
   qualityScore: number;
+  query: TableQuery;
 }>();
 const emit = defineEmits<{
   toast: [message: string, kind: "success" | "error" | "warning" | "info"];
@@ -102,6 +104,49 @@ async function detectPage() {
   }
 }
 
+async function exportAll() {
+  working.value = true;
+  try {
+    const result = await Service.ExportDomains({
+      query: {
+        ...props.query,
+        tab: "all" as any,
+        search: "",
+        status: "all",
+        minScore: null,
+        maxScore: null,
+        minLen: 0,
+        maxLen: 0,
+        page: 1,
+        pageSize: 1000000,
+      },
+      ids: null,
+      prefixOnly: false,
+    });
+    if (!result.cancelled) emit("toast", `已导出全部 ${result.count} 个域名到 ${result.path}`, "success");
+  } catch (error) {
+    emit("toast", errorText(error), "error");
+  } finally {
+    working.value = false;
+  }
+}
+
+async function exportPage() {
+  working.value = true;
+  try {
+    const result = await Service.ExportDomains({
+      query: { ...props.query, minLen: props.query.minLen ?? 0, maxLen: props.query.maxLen ?? 0 },
+      ids: props.pageIds,
+      prefixOnly: false,
+    });
+    if (!result.cancelled) emit("toast", `已导出本页 ${result.count} 个域名到 ${result.path}`, "success");
+  } catch (error) {
+    emit("toast", errorText(error), "error");
+  } finally {
+    working.value = false;
+  }
+}
+
 async function stopScoring() {
   try {
     await Service.StopScoring();
@@ -144,6 +189,12 @@ async function stopScoring() {
     </span>
     <button class="btn small" :disabled="busy || working" @click="startScanAbove">
       <BaseIcon name="play" :size="12" />按分数检测
+    </button>
+    <button class="btn small" :disabled="busy || working" @click="exportAll">
+      <BaseIcon name="download" :size="13" />导出全部
+    </button>
+    <button class="btn small" :disabled="busy || working || pageIds.length === 0" @click="exportPage">
+      <BaseIcon name="download" :size="12" />导出本页
     </button>
     <ClearTableButton :disabled="state?.status === 'running' || working" />
     <LiveActivity :state="state" :busy="busy || working" />
