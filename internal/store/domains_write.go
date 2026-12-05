@@ -31,13 +31,20 @@ type CheckResult struct {
 }
 
 type ScoreResult struct {
-	Score       float64
-	Meaning     string
-	Reason      string
-	Weakness    string
-	PromptID    int64
-	Tokens      int64
-	SecondScore *float64
+	Score        float64
+	InitialScore *float64
+	ReviewScore  *float64
+	Confidence   *float64
+	Qualified    *bool
+	ReviewPassed *bool
+	RuleVersion  string
+	Detail       string
+	Meaning      string
+	Reason       string
+	Weakness     string
+	PromptID     int64
+	Tokens       int64
+	SecondScore  *float64
 }
 
 func (d *DB) InsertDomains(ctx context.Context, inputs []InsertInput) (InsertResult, error) {
@@ -120,9 +127,14 @@ func (d *DB) MarkScored(ctx context.Context, id int64, result ScoreResult) error
 	defer tx.Rollback()
 	now := Now()
 	_, err = tx.ExecContext(ctx, `UPDATE domains SET score=?, second_score=?, meaning=?, reason=?,
-		weakness=?, scored_at=?, score_prompt_id=?, score_stale=0, tokens=tokens+? WHERE id=?`,
+		weakness=?, scored_at=?, score_prompt_id=?, score_stale=0, tokens=tokens+?,
+		score_initial=?, score_review=?, score_confidence=?, score_qualified=COALESCE(?,1),
+		score_review_passed=COALESCE(?,0), score_rule_version=?, score_detail=?
+		WHERE id=?`,
 		result.Score, result.SecondScore, result.Meaning, result.Reason, result.Weakness,
-		now, result.PromptID, result.Tokens, id)
+		now, result.PromptID, result.Tokens,
+		result.InitialScore, result.ReviewScore, result.Confidence, result.Qualified,
+		result.ReviewPassed, result.RuleVersion, result.Detail, id)
 	if err != nil {
 		return fmt.Errorf("保存评分失败: %w", err)
 	}

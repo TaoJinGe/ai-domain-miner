@@ -57,7 +57,7 @@
 
 | 路径 | 说明 | 影响 |
 | --- | --- | --- |
-| `/frontend/src/components/settings/GeneralSettings.vue` | 主题、关闭/最小化、托盘休眠、开机启动 | 常规设置（FLOW_ID：AUTOSTART_001） |
+| `/frontend/src/components/settings/GeneralSettings.vue` | 主题、启动窗口、关闭/最小化、托盘休眠、开机启动 | 常规设置（FLOW_ID：AUTOSTART_001、STARTUP_WINDOW_001） |
 | `/frontend/src/components/settings/AliyunSettings.vue` | 阿里云 AK/Endpoint/QPS/并发/超时/测试，获取 API 与官方文档 | 查询设置（FLOW_ID：SETTINGS_ALIYUN_HELP_001） |
 | `/frontend/src/components/settings/AISettings.vue` | OpenAI Compatible 配置、模型公司预设、模型建议、Token、评分复核、测试 | AI 设置（FLOW_ID：SETTINGS_AI_PRESET_001） |
 | `/frontend/src/components/settings/GenerationSettings.vue` | 后缀/长度/字符限制、自定义生成/评分提示词 | 生成规则 |
@@ -87,7 +87,7 @@
 | `/build/config.yml` | Wails 产品信息、版本、开发服务器配置 | 构建/安装包 |
 | `/build/Taskfile.yml` | 通用构建、依赖安装、绑定生成、图标生成 | 构建流程 |
 | `/build/windows/Taskfile.yml` | Windows 原生构建、syso、NSIS/MSIX | Windows 构建 |
-| `/build/windows/info.json` | EXE 版本资源（当前 1.0.29） | 文件属性 |
+| `/build/windows/info.json` | EXE 版本资源（当前 1.0.30） | 文件属性 |
 | `/build/windows/wails.exe.manifest` | Windows 清单、DPI、普通权限 | Windows 启动 |
 | `/build/windows/icon.ico` | EXE/安装包图标（由 Logo 生成） | 图标 |
 | `/build/windows/nsis/` | NSIS 安装包脚本（Wails 备用） | 安装包 |

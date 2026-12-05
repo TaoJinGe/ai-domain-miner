@@ -2,12 +2,14 @@ package miner
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"sync"
 
 	"aidomainminer/internal/ai"
 	"aidomainminer/internal/config"
 	"aidomainminer/internal/logging"
+	"aidomainminer/internal/quality"
 	"aidomainminer/internal/store"
 )
 
@@ -108,6 +110,19 @@ func (e *Engine) scoreChunk(ctx context.Context, providers *Providers, items []s
 		outcome.err = err
 		return outcome
 	}
+	rules := quality.RuleSet{
+		Suffixes: settings.Suffixes, MinLength: settings.MinPrefixLen, MaxLength: settings.MaxPrefixLen,
+		AllowDigits: settings.AllowDigits, AllowHyphen: settings.AllowHyphens,
+	}
+	for i := range scores {
+		if hard := quality.Validate(scores[i].Domain, rules); !hard.Qualified {
+			scores[i].Qualified = false
+			scores[i].Score = 0
+			scores[i].InitialScore = 0
+			scores[i].Weaknesses = "硬性要求不合格: " + hard.Reason
+			scores[i].Recommendation = "淘汰"
+		}
+	}
 	if ctx.Err() != nil {
 		outcome.err = ctx.Err()
 		return outcome
@@ -164,9 +179,27 @@ func (e *Engine) scoreChunk(ctx context.Context, providers *Providers, items []s
 				score = v
 			}
 		}
+		detail, _ := json.Marshal(s)
+		qualified := s.Qualified
+		initial := s.InitialScore
+		reviewScore := s.ReviewScore
+		confidence := s.Confidence
+		reviewPassed := s.ReviewPassed
+		if second != nil {
+			reviewScore = *second
+			reviewPassed = *second >= s.InitialScore-0.1
+		}
+		s.Score = score
+		s.ReviewScore = reviewScore
+		s.ReviewPassed = reviewPassed
+		s.RuleVersion = quality.RuleVersion
+		detail, _ = json.Marshal(s)
 		if err := e.db.MarkScored(context.Background(), item.ID, store.ScoreResult{
-			Score: score, Meaning: s.Meaning, Reason: s.Reason, Weakness: s.Weakness,
+			Score: score, Meaning: s.Meaning, Reason: s.Strengths, Weakness: s.Weaknesses,
 			PromptID: promptID, Tokens: perDomainTokens, SecondScore: second,
+			InitialScore: &initial, ReviewScore: &reviewScore, Confidence: &confidence,
+			Qualified: &qualified, ReviewPassed: &reviewPassed,
+			RuleVersion: quality.RuleVersion, Detail: string(detail),
 		}); err != nil {
 			if outcome.err == nil {
 				outcome.err = err

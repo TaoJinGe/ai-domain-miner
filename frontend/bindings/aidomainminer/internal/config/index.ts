@@ -5,5 +5,6 @@ export type {
     AISettings,
     AliyunSettings,
     LimitSettings,
-    Settings
+    Settings,
+    WindowBounds
 } from "./models.js";

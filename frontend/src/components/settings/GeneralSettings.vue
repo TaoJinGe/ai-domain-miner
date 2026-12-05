@@ -18,6 +18,17 @@ const input = defineModel<SettingsInput>({ required: true });
         </select>
       </div>
       <div class="field">
+        <label>启动窗口</label>
+        <select v-model="input.settings.startupWindow" class="select">
+          <option value="normal">默认打开</option>
+          <option value="maximized">最大化</option>
+          <option value="minimized">最小化</option>
+          <option value="tray">启动后隐藏到托盘</option>
+          <option value="last">上次窗口大小和位置</option>
+        </select>
+        <span class="form-hint">下次启动生效；选择「上次窗口大小和位置」后会记录当前窗口的位置与尺寸。</span>
+      </div>
+      <div class="field">
         <label>关闭主窗口时</label>
         <select v-model="input.settings.closeBehavior" class="select">
           <option value="tray">隐藏到系统托盘</option>

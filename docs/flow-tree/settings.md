@@ -8,12 +8,12 @@
 - 前端文件：`frontend/src/components/SettingsDialog.vue`、`.../settings/*.vue`、`App.vue`
 - 前端函数或事件：`openSettings`、`save`、`Service.SaveSettings`
 - API/后端入口：Wails binding `Service.SaveSettings(SettingsInput)`
-- 后端核心文件：`internal/app/service.go`、`internal/config/store.go`、`internal/app/tray.go`
-- 状态变化：设置更新；保存后设置窗口保持打开，可继续获取模型/测试连接；AI/阿里云设置有变化且任务运行中 → 自动暂停；autoCheckUpdates 同步到更新管理器
-- 数据影响：settings.json（非敏感设置）；系统凭据（仅当输入新密钥）
-- 关联功能：SETTINGS_TEST_AI_001、SETTINGS_TEST_ALIYUN_001、AUTOSTART_001、SETTINGS_PROMPT_AUTOSAVE_001、UPDATE_CHECK_001
+- 后端核心文件：`internal/app/service_settings.go`、`internal/config/store.go`、`internal/app/tray.go`、`internal/app/window_bounds.go`
+- 状态变化：设置更新；保存后设置窗口保持打开，可继续获取模型/测试连接；AI/阿里云设置有变化且任务运行中 → 自动暂停；autoCheckUpdates 同步到更新管理器；startupWindow 下次启动生效，选择 last 时记录当前窗口边界
+- 数据影响：settings.json（非敏感设置，含 startupWindow/windowBounds）；系统凭据（仅当输入新密钥）
+- 关联功能：SETTINGS_TEST_AI_001、SETTINGS_TEST_ALIYUN_001、AUTOSTART_001、STARTUP_WINDOW_001、SETTINGS_PROMPT_AUTOSAVE_001、UPDATE_CHECK_001
 - 风险等级：中（错误配置影响 API 调用）
-- 验证方式：修改主题/休眠/模型/限制后保存；保存后窗口不关闭；重新打开保持；密钥不以明文出现在 settings.json
+- 验证方式：修改主题/休眠/启动窗口/模型/限制后保存；保存后窗口不关闭；重新打开保持；密钥不以明文出现在 settings.json
 
 ## FLOW_ID：SETTINGS_TEST_AI_001
 
@@ -113,9 +113,9 @@
 - 前端文件：`frontend/src/components/settings/GeneralSettings.vue`
 - 前端函数或事件：`v-model` → `Service.SaveSettings`
 - API/后端入口：Wails binding `Service.SaveSettings`
-- 后端核心文件：`internal/app/service.go`、`internal/app/tray.go`、Wails AutostartManager
+- 后端核心文件：`internal/app/service_settings.go`、`internal/app/tray.go`、Wails AutostartManager
 - 数据影响：settings.json；Windows HKCU Run / macOS 登录项（由 Wails 实现）
-- 状态变化：启用时参数 `--silent`（若静默）；关闭时删除注册项
-- 关联功能：APP_SINGLE_INSTANCE_001、SETTINGS_SAVE_001
+- 状态变化：启用时参数 `--silent`（若静默）；关闭时删除注册项；静默启动与 startupWindow=tray 都不创建主窗口
+- 关联功能：APP_SINGLE_INSTANCE_001、SETTINGS_SAVE_001、STARTUP_WINDOW_001
 - 风险等级：中（系统启动项）
 - 验证方式：启用后查 `HKCU\...\Run\AIDomainMiner` 含 `--silent`；关闭后删除；开机启动不自动开始挖掘

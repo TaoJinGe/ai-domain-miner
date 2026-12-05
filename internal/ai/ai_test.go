@@ -44,6 +44,35 @@ func TestParseScoresClamp(t *testing.T) {
 	}
 }
 
+func TestParseStructuredScoresUsesGoWeightedCap(t *testing.T) {
+	content := `{"scores":[{"domain":"ordinary.com","qualified":true,
+		"dimension_scores":{"businessFit":9,"userClarity":9,"memorability":9,"language":9,"brevity":9,"brandPotential":9},
+		"defect_codes":["keyword_stuffing"],"strengths":"ok","weaknesses":"stacked"}]}`
+	items, err := parseScores(content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || items[0].Score != 7.0 {
+		t.Fatalf("expected cap 7.0, got %#v", items)
+	}
+	if items[0].Cap != 7.0 || items[0].CapReason == "" || len(items[0].DefectCodes) != 1 {
+		t.Fatalf("unexpected cap details: %#v", items[0])
+	}
+	if items[0].Dimensions.BusinessFit != 9 || items[0].Confidence <= 0 {
+		t.Fatalf("dimensions not parsed: %#v", items[0])
+	}
+}
+
+func TestParseDisqualifiedScore(t *testing.T) {
+	items, err := parseScores(`{"scores":[{"domain":"bad.com","qualified":false,"dimension_scores":{"businessFit":9}}]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || items[0].Qualified || items[0].Score != 0 || items[0].Recommendation != "淘汰" {
+		t.Fatalf("unexpected disqualified item: %#v", items)
+	}
+}
+
 func TestGenerateHTTP(t *testing.T) {
 	var auth string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

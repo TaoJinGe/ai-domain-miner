@@ -12,7 +12,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const SchemaVersion = 1
+const SchemaVersion = 2
 
 // DB owns the single SQLite connection pool used by the application.
 type DB struct {
@@ -84,6 +84,13 @@ func (d *DB) migrate(ctx context.Context) error {
 			scored_at TEXT,
 			score REAL,
 			second_score REAL,
+			score_initial REAL,
+			score_review REAL,
+			score_confidence REAL,
+			score_qualified INTEGER NOT NULL DEFAULT 1,
+			score_review_passed INTEGER NOT NULL DEFAULT 0,
+			score_rule_version TEXT NOT NULL DEFAULT '',
+			score_detail TEXT NOT NULL DEFAULT '',
 			meaning TEXT NOT NULL DEFAULT '',
 			reason TEXT NOT NULL DEFAULT '',
 			weakness TEXT NOT NULL DEFAULT '',
@@ -125,7 +132,7 @@ func (d *DB) migrate(ctx context.Context) error {
 			key TEXT PRIMARY KEY,
 			value TEXT NOT NULL
 		)`,
-		`INSERT INTO schema_meta(key, value) VALUES('version', '1')
+		`INSERT INTO schema_meta(key, value) VALUES('version', '2')
 			ON CONFLICT(key) DO NOTHING`,
 	}
 	tx, err := d.sql.BeginTx(ctx, nil)
@@ -141,6 +148,25 @@ func (d *DB) migrate(ctx context.Context) error {
 	var version string
 	if err := tx.QueryRowContext(ctx, `SELECT value FROM schema_meta WHERE key='version'`).Scan(&version); err != nil {
 		return err
+	}
+	if version == "1" {
+		for _, stmt := range []string{
+			`ALTER TABLE domains ADD COLUMN score_initial REAL`,
+			`ALTER TABLE domains ADD COLUMN score_review REAL`,
+			`ALTER TABLE domains ADD COLUMN score_confidence REAL`,
+			`ALTER TABLE domains ADD COLUMN score_qualified INTEGER NOT NULL DEFAULT 1`,
+			`ALTER TABLE domains ADD COLUMN score_review_passed INTEGER NOT NULL DEFAULT 0`,
+			`ALTER TABLE domains ADD COLUMN score_rule_version TEXT NOT NULL DEFAULT ''`,
+			`ALTER TABLE domains ADD COLUMN score_detail TEXT NOT NULL DEFAULT ''`,
+		} {
+			if _, err := tx.ExecContext(ctx, stmt); err != nil {
+				return fmt.Errorf("升级评分字段失败: %w", err)
+			}
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE schema_meta SET value='2' WHERE key='version'`); err != nil {
+			return err
+		}
+		version = "2"
 	}
 	if version != fmt.Sprint(SchemaVersion) {
 		return fmt.Errorf("不支持的数据库版本 %s（当前程序支持 %d）", version, SchemaVersion)

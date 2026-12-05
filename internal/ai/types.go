@@ -16,12 +16,40 @@ type DomainCandidate struct {
 	Meaning string `json:"meaning"`
 }
 
+type DimensionScores struct {
+	BusinessFit    float64 `json:"businessFit"`
+	UserClarity    float64 `json:"userClarity"`
+	Memorability   float64 `json:"memorability"`
+	Language       float64 `json:"language"`
+	Brevity        float64 `json:"brevity"`
+	BrandPotential float64 `json:"brandPotential"`
+}
+
 type ScoreItem struct {
-	Domain   string  `json:"domain"`
-	Score    float64 `json:"score"`
-	Meaning  string  `json:"meaning"`
-	Reason   string  `json:"reason"`
-	Weakness string  `json:"weakness"`
+	Domain          string          `json:"domain"`
+	Qualified       bool            `json:"qualified"`
+	Score           float64         `json:"score"`
+	InitialScore    float64         `json:"initialScore"`
+	ReviewScore     float64         `json:"reviewScore"`
+	ReviewPassed    bool            `json:"reviewPassed"`
+	Dimensions      DimensionScores `json:"dimensionScores"`
+	DefectCodes     []string        `json:"defectCodes"`
+	Cap             float64         `json:"scoreCap"`
+	CapReason       string          `json:"scoreCapReason"`
+	Meaning         string          `json:"meaning"`
+	Strengths       string          `json:"strengths"`
+	Weaknesses      string          `json:"weaknesses"`
+	FirstImpression string          `json:"firstImpression"`
+	SpellingRisk    string          `json:"spellingRisk"`
+	Understanding   string          `json:"understandingDifficulty"`
+	BrandRisk       string          `json:"brandRisk"`
+	Confidence      float64         `json:"confidence"`
+	Recommendation  string          `json:"recommendation"`
+	ReviewRequired  bool            `json:"reviewRequired"`
+	EvidenceStatus  string          `json:"evidenceStatus"`
+	RuleVersion     string          `json:"ruleVersion"`
+	Reason          string          `json:"reason"`
+	Weakness        string          `json:"weakness"`
 }
 
 type GenerateRequest struct {

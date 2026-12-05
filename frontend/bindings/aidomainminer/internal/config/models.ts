@@ -51,6 +51,8 @@ export interface Settings {
     "silentStartup": boolean;
     "closeBehavior": string;
     "minimizeBehavior": string;
+    "startupWindow": string;
+    "windowBounds": WindowBounds;
     "trayMode": string;
     "traySleepMinutes": number;
     "databasePath": string;
@@ -60,4 +62,14 @@ export interface Settings {
     "aliyun": AliyunSettings;
     "ai": AISettings;
     "limits": LimitSettings;
+}
+
+/**
+ * WindowBounds is the last normal window placement in DIP coordinates.
+ */
+export interface WindowBounds {
+    "x": number;
+    "y": number;
+    "width": number;
+    "height": number;
 }

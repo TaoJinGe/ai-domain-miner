@@ -182,6 +182,10 @@ export function SavePrompt(prompt: string): $CancellablePromise<void> {
     return $Call.ByID(3167719316, prompt);
 }
 
+/**
+ * SaveSettings persists the settings draft. Window placement is merged from
+ * the running app so an old draft cannot overwrite tracked bounds.
+ */
 export function SaveSettings(input: $models.SettingsInput): $CancellablePromise<config$0.Settings> {
     return $Call.ByID(3975277915, input);
 }

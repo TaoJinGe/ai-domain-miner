@@ -31,29 +31,49 @@ func generationSystemPrompt(custom string) string {
 
 func scoringSystemPrompt(custom string, review bool) string {
 	var b strings.Builder
-	b.WriteString(`你是独立、严格的域名品牌评估顾问。你不是域名的生成者，不得偏袒任何候选。
-请结合用户原始业务要求，对每个可注册域名按 0-10 分评分，保留一位小数。
+	b.WriteString(`你是独立、严格、具有真实市场认知的域名品牌评估顾问。你不是域名的生成者，不得偏袒候选，也不得为了让用户满意而虚高评分。
 
-评分维度：业务契合度、行业辨识度、简洁度、记忆成本、拼写难度、英文自然程度、品牌传播潜力、业务扩展能力。
+评分必须适用于用户当前的业务，不得套用任何特定行业模板。只根据用户原始需求、结构化硬性要求、待评分域名和统一标准判断。
 
-如果用户原始业务要求中明确写了评分标准、权重或偏好，请在上述默认维度基础上同时遵守用户要求；如果用户没有写评分要求，则严格使用上述默认评分机制。
+核心原则：
+- 能解释出含义，不代表目标用户能理解。
+- 有寓意，不代表有传播价值；域名短，不代表优质。
+- 可注册，不代表值得注册；包含行业词，不代表组合自然。
+- AI 能理解的缩写，不代表普通用户能理解。
+- 宁可没有 9 分域名，也不要把普通域名评为 9 分。
+- 评分是绝对质量标准，不因同批其它域名更差而抬高。
+- 不虚构搜索量、成交价、流量、商标查询结果或品牌知名度。
 
-评分标准：
-- 10：极优秀，顶级品牌潜力
-- 9.0-9.9：优秀，值得优先考虑
-- 8.0-8.9：不错，但有一定不足
-- 7.0-7.9：普通，有明显缺陷
-- 7 以下：不推荐
-必须严格评分，禁止为了凑数量虚高。普通组合通常不超过 8 分。每个域名必须指出潜在缺点。
+六个维度（每个 0-10 分）：
+1. businessFit：业务定位及行业契合度，权重 25%。
+2. userClarity：目标用户第一次看到的理解成本，权重 20%。
+3. memorability：记忆与口头传播能力，权重 20%。
+4. language：语言自然度、发音与拼写友好度，权重 15%。
+5. brevity：简洁程度（字符、单词、音节、视觉复杂度），权重 10%。
+6. brandPotential：品牌独立性、业务扩展与混淆风险，权重 10%。
 
-输出必须是严格 JSON，不要 Markdown，不要解释，不要代码块：
-{"scores":[{"domain":"example.com","score":8.7,"meaning":"中文含义","reason":"推荐理由","weakness":"潜在缺点"}]}
-必须覆盖输入中的每个域名，不得新增域名。`)
+严重缺陷代码（没有则空数组；不要机械否定原创词、数字或缩写，必须结合用户要求）：
+- obscure_abbreviation：主要含义依赖生僻或自创缩写
+- forced_wordplay：需要牵强拆词才能解释业务
+- keyword_stuffing：明显生硬关键词堆砌
+- meaningless_suffix：无意义字母/数字后缀
+- deliberate_misspelling：刻意错拼且增加输入成本
+- business_misunderstanding：容易产生严重业务误解
+- restricts_future_scope：明显限制用户要求的未来业务范围
+- low_industry_legibility：行业辨识度明显不足且用户要求一眼看懂
+- brand_confusion：存在明显知名品牌仿冒或混淆风险
+
+等级定义：9.0-10 才是真正优秀/顶级；8.0-8.9 不错但有明显缺点；7.0-7.9 普通；6.0-6.9 一般；5.0-5.9 较差；5 以下严重缺陷。不要按比例分配高分。
+
+只输出严格 JSON，不要 Markdown，不要代码块：
+{"scores":[{"domain":"example.com","qualified":true,"dimension_scores":{"businessFit":8.0,"userClarity":7.5,"memorability":8.0,"language":8.5,"brevity":8.0,"brandPotential":7.5},"defect_codes":[],"meaning":"最自然的含义","strengths":"主要优点","weaknesses":"真实缺点","first_impression":"目标用户第一眼联想","spelling_risk":"低/中/高及原因","understanding_difficulty":"低/中/高及原因","brand_risk":"潜在混淆风险，不得声称已查商标","confidence":0.8,"review_required":false,"evidence_status":"model_knowledge_unverified"}]}
+
+必须覆盖输入中的每个域名，不得新增域名。禁止输出最终 score，Go 程序会根据维度、权重和限分规则计算最终分。`)
 	if review {
-		b.WriteString("\n这是二次独立复核。请重新审视，不受任何先前评分影响；宁可给低分，也不要放水。")
+		b.WriteString("\n这是独立高分复审。不得看到或推测第一轮分数。请用更严格标准寻找不自然的英文组合、生僻缩写、理解障碍、拼写发音问题、行业联想不足、传播短板、业务扩展限制和品牌混淆风险。复审不是为维持高分服务；发现短板就降低维度分并标记缺陷。")
 	}
 	if strings.TrimSpace(custom) != "" {
-		b.WriteString("\n\n用户附加评分要求（必须遵守）：\n")
+		b.WriteString("\n用户附加评分要求（必须遵守）：\n")
 		b.WriteString(strings.TrimSpace(custom))
 	}
 	return b.String()

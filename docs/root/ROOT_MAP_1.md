@@ -24,8 +24,9 @@
 | 路径 | 说明 | 影响 |
 | --- | --- | --- |
 | `/internal/app/` | 应用装配目录，负责 Wails 控制器、绑定服务、窗口、托盘与事件通知 | 所有 UI 动作与进程生命周期 |
-| `/internal/app/controller.go` | 应用控制器：生命周期、托盘、窗口、休眠、退出、更新管理器装配 | 启动/关闭/休眠/单实例/更新检查（FLOW_ID：TRAY_CLOSE_HIDE_001、TRAY_SLEEP_001、APP_QUIT_001、UPDATE_CHECK_001） |
-| `/internal/app/service.go` | 绑定给前端的核心服务：设置、挖掘控制、测试连接、窗口操作 | 全部 UI 动作（FLOW_ID：SETTINGS_SAVE_001、MINER_START_001） |
+| `/internal/app/controller.go` | 应用控制器：生命周期、托盘、窗口、启动窗口模式、休眠、退出、更新管理器装配 | 启动/关闭/休眠/单实例/更新检查（FLOW_ID：STARTUP_WINDOW_001、TRAY_CLOSE_HIDE_001、TRAY_SLEEP_001、APP_QUIT_001、UPDATE_CHECK_001） |
+| `/internal/app/service.go` | 绑定给前端的核心服务：Bootstrap、统计、测试连接、挖掘控制、窗口操作 | 全部 UI 动作（FLOW_ID：SETTINGS_TEST_ALIYUN_001、MINER_START_001） |
+| `/internal/app/service_settings.go` | 设置保存绑定入口：设置草稿合并窗口位置、密钥更新、自动启动应用 | 设置保存（FLOW_ID：SETTINGS_SAVE_001、STARTUP_WINDOW_001、AUTOSTART_001） |
 | `/internal/app/service_update.go` | 更新检查、下载安装、重启、打开发布页的绑定入口 | 软件更新（FLOW_ID：UPDATE_CHECK_001、UPDATE_INSTALL_001、UPDATE_MANUAL_DOWNLOAD_001） |
 | `/internal/app/service_links.go` | 固定官方 URL 的阿里云 AccessKey / CheckDomain 文档打开入口 | 阿里云帮助（FLOW_ID：SETTINGS_ALIYUN_HELP_001） |
 | `/internal/app/service_data.go` | 域名分页、导入导出、手动重查/重评、清理数据 | 结果表格与数据导入导出（FLOW_ID：DOMAIN_LIST_001、DATA_IMPORT_001、DATA_EXPORT_001） |
@@ -34,7 +35,8 @@
 | `/internal/app/dto.go` | 前端绑定 DTO：Bootstrap/SettingsInput/导入导出结果 | 前后端契约 |
 | `/internal/app/events.go` | Go→前端事件合并（miner:update/toast），限制统计查询频率 | 实时 UI 更新 |
 | `/internal/app/providers.go` | 用当前设置和系统凭据构建 AI/查询 Provider | 运行配置、凭据读取 |
-| `/internal/app/window.go` | 主窗口选项、关闭 Hook、最小化行为、屏幕尺寸约束 | 窗口行为（FLOW_ID：WINDOW_MINIMIZE_001） |
+| `/internal/app/window.go` | 主窗口选项、启动窗口状态（普通/最大化/最小化/上次位置）、关闭 Hook、最小化行为、屏幕尺寸约束 | 窗口行为（FLOW_ID：STARTUP_WINDOW_001、WINDOW_MINIMIZE_001、TRAY_CLOSE_HIDE_001） |
+| `/internal/app/window_bounds.go` | 上次窗口位置/尺寸的防抖持久化、屏幕工作区校正、保存设置时合并窗口边界 | 启动窗口恢复（FLOW_ID：STARTUP_WINDOW_001） |
 | `/internal/app/tray.go` | 系统托盘菜单、托盘启动/暂停、开机启动应用 | 托盘与开机启动（FLOW_ID：TRAY_SHOW_001、AUTOSTART_001） |
 | `/internal/app/service_backup_test.go` | 备份恢复服务集成测试 | 测试 |
 
@@ -111,10 +113,13 @@
 | `/internal/backup/archive.go` | ZIP 写入、数据库提取、哈希校验 | 备份文件安全 |
 | `/internal/backup/validate.go` | 备份 SQLite 完整性与版本校验 | 恢复前校验 |
 | `/internal/backup/backup_test.go` | 备份合并/覆盖测试 | 测试 |
-| `/internal/config/settings.go` | 非敏感设置结构、默认值、规范化、更新检查开关迁移 | 所有设置（FLOW_ID：SETTINGS_SAVE_001、UPDATE_CHECK_001） |
+| `/internal/config/settings.go` | 非敏感设置结构、默认值、规范化、启动窗口枚举与窗口边界的校验迁移、更新检查开关迁移 | 所有设置（FLOW_ID：SETTINGS_SAVE_001、STARTUP_WINDOW_001、UPDATE_CHECK_001） |
+| `/internal/config/window.go` | 启动窗口模式常量、WindowBounds 结构与合法性/归一化 | 启动窗口（FLOW_ID：STARTUP_WINDOW_001） |
+| `/internal/config/numbers.go` | 设置规范化使用的数值钳制辅助函数 | 设置规范化 |
 | `/internal/config/store.go` | 设置原子读写、Update 回调 | 设置持久化 |
-| `/internal/config/paths.go` | 用户配置/数据/备份/日志目录 | 本地路径 |
 | `/internal/config/settings_test.go` | 设置规范化/持久化测试 | 测试 |
+| `/internal/config/window_test.go` | 启动窗口默认值、迁移、窗口边界与持久化测试 | 测试（FLOW_ID：STARTUP_WINDOW_001） |
+| `/internal/config/paths.go` | 用户配置/数据/备份/日志目录 | 本地路径 |
 | `/internal/credentials/manager.go` | Windows Credential Manager/macOS Keychain 封装 | 密钥安全 |
 | `/internal/credentials/manager_test.go` | 内存后端测试 | 测试 |
 | `/internal/domain/validate.go` | 域名清洗、IDN→Punycode、长度/字符/后缀校验 | 格式强校验 |

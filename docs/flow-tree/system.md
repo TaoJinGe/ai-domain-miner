@@ -9,11 +9,26 @@
 - 前端函数或事件：`onMounted` → `Service.GetBootstrap`；`Events.On`
 - API/后端入口：Wails binding `Service.GetBootstrap`
 - 后端核心文件：`main.go`、`internal/app/controller.go`、`internal/app/service.go`
-- 数据影响：读取 settings、domains 统计、miner_state；启动时 RebuildQueues
+- 数据影响：读取 settings、domains 统计、miner_state；启动时 RebuildQueues；按 `startupWindow` 决定是否创建/显示主窗口
 - 状态变化：恢复为 paused/idle；绝不自动开始 API 工作
-- 关联功能：APP_SINGLE_INSTANCE_001、MINER_LOOP_001、TRAY_SHOW_001
+- 关联功能：APP_SINGLE_INSTANCE_001、MINER_LOOP_001、TRAY_SHOW_001、STARTUP_WINDOW_001
 - 风险等级：中
 - 验证方式：冷启动显示历史数据；上次异常退出后显示暂停与提示；无 Key 可正常进入界面
+
+## FLOW_ID：STARTUP_WINDOW_001
+
+- 功能名称：启动窗口行为与上次窗口位置恢复
+- 入口页面：设置 → 常规；应用启动
+- 触发点：选择「启动窗口」并保存；应用启动；窗口移动/缩放/关闭
+- 前端文件：`frontend/src/components/settings/GeneralSettings.vue`、`SettingsDialog.vue`
+- 前端函数或事件：`v-model` → `Service.SaveSettings`
+- API/后端入口：Wails binding `Service.SaveSettings`；Wails `WindowDidMove` / `WindowDidResize` 事件
+- 后端核心文件：`internal/config/window.go`、`settings.go`、`internal/app/window.go`、`window_bounds.go`、`controller.go`、`service_settings.go`
+- 数据影响：settings.json 的 `startupWindow` 与 `windowBounds{x,y,width,height}`；不写数据库、不写密钥
+- 状态变化：下次启动按 normal/maximized/minimized/tray/last 打开；选择 last 时保存当前窗口位置，之后移动/缩放 450ms 防抖保存；关闭或隐藏到托盘前保存；tray 模式启动不创建窗口，由托盘/第二实例按需创建
+- 关联功能：SETTINGS_SAVE_001、APP_BOOTSTRAP_001、TRAY_SHOW_001、APP_QUIT_001、WINDOW_MINIMIZE_001
+- 风险等级：中（错误位置可能导致窗口不可见；恢复时按最近屏幕工作区校正；最大化/全屏不写入 last）
+- 验证方式：分别选择 5 种模式重启验证；last 移动/缩放后重启恢复；断开副屏后重启窗口仍在可见区域；tray 启动仅有托盘进程，点击托盘可恢复；第二实例可唤醒 tray 启动实例
 
 ## FLOW_ID：APP_SINGLE_INSTANCE_001
 
@@ -39,7 +54,7 @@
 - 前端函数或事件：`windowAction('close')` → `Service.CloseWindow`
 - API/后端入口：Wails binding `Service.CloseWindow`；`RegisterHook(WindowClosing)`
 - 后端核心文件：`internal/app/controller.go`、`window.go`
-- 数据影响：app_state（运行状态）
+- 数据影响：app_state（运行状态）；settings.windowBounds（last 模式保存窗口位置）
 - 状态变化：closeBehavior=tray → 隐藏窗口并根据 TrayMode 暂停/延时休眠；quit → 退出
 - 关联功能：TRAY_SLEEP_001、APP_QUIT_001
 - 风险等级：中（隐藏后可能继续产生费用）
@@ -70,8 +85,8 @@
 - API/后端入口：Wails 托盘事件 → `Controller.ShowWindow`
 - 后端核心文件：`internal/app/tray.go`、`controller.go`、`window.go`
 - 数据影响：无
-- 状态变化：sleeping → paused；窗口不存在则重建；默认保持暂停
-- 关联功能：TRAY_SLEEP_001、APP_BOOTSTRAP_001
+- 状态变化：sleeping → paused；窗口不存在则重建；默认保持暂停；startupWindow=tray 启动时首次点击托盘才创建窗口
+- 关联功能：TRAY_SLEEP_001、APP_BOOTSTRAP_001、STARTUP_WINDOW_001
 - 风险等级：中
 - 验证方式：休眠后点击托盘/重复启动 EXE，窗口恢复、历史数据在、任务为暂停
 
@@ -99,9 +114,9 @@
 - 前端函数或事件：无
 - API/后端入口：Wails binding `Service.QuitApp` / 关闭 Hook
 - 后端核心文件：`internal/app/controller.go`
-- 数据影响：停止引擎、checkpoint、关闭 SQLite、销毁托盘
+- 数据影响：停止引擎、checkpoint、关闭 SQLite、销毁托盘；退出前保存 settings.windowBounds（last 模式）
 - 状态变化：所有任务停止；进程结束
-- 关联功能：TRAY_CLOSE_HIDE_001、MINER_STOP_001
+- 关联功能：TRAY_CLOSE_HIDE_001、MINER_STOP_001、STARTUP_WINDOW_001
 - 风险等级：高（必须真正释放）
 - 验证方式：退出后进程数 0；重新启动历史数据完整
 

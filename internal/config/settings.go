@@ -35,6 +35,8 @@ type Settings struct {
 	SilentStartup    bool           `json:"silentStartup"`
 	CloseBehavior    string         `json:"closeBehavior"`
 	MinimizeBehavior string         `json:"minimizeBehavior"`
+	StartupWindow    string         `json:"startupWindow"`
+	WindowBounds     WindowBounds   `json:"windowBounds"`
 	TrayMode         string         `json:"trayMode"`
 	TraySleepMinutes int            `json:"traySleepMinutes"`
 	DatabasePath     string         `json:"databasePath"`
@@ -94,6 +96,7 @@ func Defaults() Settings {
 		AutoCheckUpdates: true,
 		CloseBehavior:    CloseToTray,
 		MinimizeBehavior: MinimizeTaskbar,
+		StartupWindow:    StartupNormal,
 		TrayMode:         TrayDelayedStop,
 		TraySleepMinutes: 5,
 		Aliyun: AliyunSettings{
@@ -113,6 +116,7 @@ func Defaults() Settings {
 			GeneratePerRound: 40,
 			ScorePerRound:    40,
 			Concurrency:      3,
+			ReviewHighScores: true,
 			ReviewThreshold:  9.0,
 			MinPrefixLen:     2,
 			MaxPrefixLen:     15,
@@ -139,6 +143,7 @@ func (s *Settings) Normalize() error {
 	if s.MinimizeBehavior != MinimizeTray {
 		s.MinimizeBehavior = MinimizeTaskbar
 	}
+	s.normalizeStartupWindow()
 	switch s.TrayMode {
 	case TrayContinue, TrayPause, TrayDelayedStop:
 	default:
@@ -281,26 +286,6 @@ func normalizeSuffixes(in []string) []string {
 		}
 	}
 	return out
-}
-
-func clampInt(v, lo, hi int) int {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
-}
-
-func clampFloat(v, lo, hi float64) float64 {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }
 
 func (s Settings) Summary() string {

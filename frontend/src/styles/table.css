@@ -164,6 +164,12 @@
   color: var(--muted);
 }
 
+.score-level {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+}
+
 .score-none {
   color: var(--muted);
 }
