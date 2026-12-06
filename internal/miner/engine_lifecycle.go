@@ -12,7 +12,6 @@ import (
 	"aidomainminer/internal/store"
 )
 
-// Init restores persisted run counters and queues. It never auto-starts API work.
 func (e *Engine) Init(ctx context.Context) {
 	if err := e.db.RebuildQueues(ctx); err != nil {
 		e.setLastError("恢复待处理队列失败: " + err.Error())

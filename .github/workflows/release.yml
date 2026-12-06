@@ -216,7 +216,9 @@ jobs:
         env:
           TAG: ${{ needs.prepare.outputs.tag }}
         run: |
-          if [ -f "docs/releases/${TAG}.md" ]; then
+          if [ -f "docs/releases/${TAG}/README.md" ]; then
+            cp "docs/releases/${TAG}/README.md" RELEASE_NOTES_SOURCE.md
+          elif [ -f "docs/releases/${TAG}.md" ]; then
             cp "docs/releases/${TAG}.md" RELEASE_NOTES_SOURCE.md
           else
             PREV_TAG="$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)"

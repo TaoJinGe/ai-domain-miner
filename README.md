@@ -3,8 +3,9 @@
 <p align="center">
   <strong>简体中文（默认）</strong> ·
   <a href="README.en.md">English</a> ·
-  <a href="README.ja.md">日本語</a> ·
-  <a href="README.zh-TW.md">繁體中文</a>
+  <a href="README.es.md">Español</a> ·
+  <a href="README.zh-TW.md">繁體中文</a> ·
+  <a href="README.ja.md">日本語</a>
 </p>
 
 > 默认文档语言：**简体中文**。其他语言为翻译版本，如有差异以中文说明为准。

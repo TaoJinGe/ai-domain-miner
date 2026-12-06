@@ -12,6 +12,7 @@
 | `/go.sum` | Go 依赖校验和，自动生成 | 依赖一致性 |
 | `/README.md` | 默认简体中文项目介绍、构建/下载/安全说明 | 仓库首页 |
 | `/README.en.md` | English introduction with language switcher | 仓库首页 |
+| `/README.es.md` | Introducción en español con selector de idioma | 仓库首页 |
 | `/README.ja.md` | 日本語介绍 | 仓库首页 |
 | `/README.zh-TW.md` | 繁體中文介紹 | 仓库首页 |
 | `/VERSION` | 应用语义化版本，编译时嵌入 | 版本显示、更新检查、发布 |

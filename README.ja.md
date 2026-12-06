@@ -3,8 +3,9 @@
 <p align="center">
   <a href="README.md">簡体字中国語（デフォルト）</a> ·
   <a href="README.en.md">English</a> ·
-  <strong>日本語</strong> ·
-  <a href="README.zh-TW.md">繁體中文</a>
+  <a href="README.es.md">Español</a> ·
+  <a href="README.zh-TW.md">繁體中文</a> ·
+  <strong>日本語</strong>
 </p>
 
 > デフォルトのドキュメント言語は**簡体字中国語**です。翻訳版に差異がある場合は中国語版を優先します。

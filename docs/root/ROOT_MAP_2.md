@@ -105,8 +105,10 @@
 | `/tools/release-manifest/` | 生成 SHA256SUMS.txt 与更新包 Ed25519 签名 | 发布 |
 | `/tools/release-notes/` | 从版本说明与实际 Assets 生成中文 Release 页（折叠日志 + 分类下载） | 发布页面 |
 | `/tools/setversion/` | 同步 VERSION、构建元数据与 macOS plist 版本 | 发布 |
-| `/docs/releases/` | 各正式版本的发布说明源文件 | Release 页面内容 |
+| `/docs/releases/` | 各正式版本的发布说明源文件（旧版扁平 `.md`） | Release 页面内容 |
+| `/docs/releases/<tag>/README.md` | 多语言发布说明目录；中文为默认，含 en/es/zh-TW/ja 翻译 | Release 页面内容 |
 | `/README.en.md` | English README | 多语言介绍 |
+| `/README.es.md` | README en español | 多语言介绍 |
 | `/README.ja.md` | 日本語 README | 多语言介绍 |
 | `/README.zh-TW.md` | 繁體中文 README | 多语言介绍 |
 | `/docs/screenshot-main.png` | README 主界面截图 | 文档 |
