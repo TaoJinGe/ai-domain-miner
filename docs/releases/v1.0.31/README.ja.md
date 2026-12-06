@@ -8,6 +8,8 @@
   <strong>日本語</strong>
 </p>
 
+[正式 Release に戻る](https://github.com/TaoJinGe/ai-domain-miner/releases/tag/v1.0.31)
+
 ## 新機能
 
 - 「一括スコアリング」と「現在ページの AI スコアリング」を「ドメイン AI スコアリング」1 つに統合。

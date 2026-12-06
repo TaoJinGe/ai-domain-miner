@@ -8,6 +8,8 @@
   <a href="README.ja.md">日本語</a>
 </p>
 
+[Back to the official release](https://github.com/TaoJinGe/ai-domain-miner/releases/tag/v1.0.31)
+
 ## New features
 
 - Merged “batch scoring” and “current-page AI scoring” into one “Domain AI scoring” button.

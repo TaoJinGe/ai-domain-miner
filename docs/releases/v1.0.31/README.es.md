@@ -8,6 +8,8 @@
   <a href="README.ja.md">日本語</a>
 </p>
 
+[Volver a la versión oficial](https://github.com/TaoJinGe/ai-domain-miner/releases/tag/v1.0.31)
+
 ## Novedades
 
 - Se unificaron “puntuación por lotes” y “puntuación de la página actual” en un solo botón “Puntuación IA de dominios”.

@@ -107,6 +107,8 @@
 | `/tools/setversion/` | 同步 VERSION、构建元数据与 macOS plist 版本 | 发布 |
 | `/docs/releases/` | 各正式版本的发布说明源文件（旧版扁平 `.md`） | Release 页面内容 |
 | `/docs/releases/<tag>/README.md` | 多语言发布说明目录；中文为默认，含 en/es/zh-TW/ja 翻译 | Release 页面内容 |
+| `/docs/todo/` | 未完成开发任务清单；编号唯一，含目标、步骤与验收标准 | 开发流程 |
+| `/docs/todo/completed/` | 已完成任务归档；保留历史，不覆盖同名任务 | 开发流程 |
 | `/README.en.md` | English README | 多语言介绍 |
 | `/README.es.md` | README en español | 多语言介绍 |
 | `/README.ja.md` | 日本語 README | 多语言介绍 |

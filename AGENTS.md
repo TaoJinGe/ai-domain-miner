@@ -6,23 +6,17 @@
 本文件**不重复** Git 提交、回滚、排错等通用工程规范——那些由用户全局规范负责（如 `~/.dsh/AGENTS.md`）。
 若本文件与 `docs/AI_SYSTEM_RULES.md` 冲突，一律以 `docs/AI_SYSTEM_RULES.md` 为准。
 
-## 项目固定技术栈（摘要）
-
-- Wails **v3.0.0** + Go **1.26+** + Vue **3.5.46** + TypeScript **5.9.3** + Vite **8.4.1**。
-- SQLite 纯 Go 驱动 **modernc.org/sqlite v1.53.0**；禁止 ORM、Electron、Tauri、Redis、Docker、微服务、大型 UI 库。
-- 阿里云只调用 **CheckDomain** 官方 Go SDK；密钥只存系统凭据（Windows Credential Manager / macOS Keychain）。
-- 业务逻辑全部在 Go；前端只做展示与交互。所有代码文件 **≤300 行**、单文件单职责。
-- 完整命令与边界见 `docs/PROJECT_AGENTS.md`。修改代码后必须同步四类索引。
-
 ## 一、强制阅读顺序
 
 只要本次任务涉及项目文件改动，动手前必须按顺序完整读取：
 
 1. `docs/AI_SYSTEM_RULES.md` —— 唯一规则文件，不可拆分、不可省略
-2. `docs/AI项目开发补充指南.md` —— 项目级补充约束
-3. `docs/PROJECT_AGENTS.md` —— 本项目固定技术栈、目录、命令与红线（必读）
+2. `docs/AI项目开发补充指南.md` —— 项目级补充约束，必须读取第 0 节的项目属性并判定专项规则适用范围
+3. 检查 `docs/todo/` 中与本次需求相关的未完成任务，恢复已记录的进度
 4. 本次任务相关的 `docs/root/ROOT_MAP_*.md` 与 `docs/tree/*.md`
 5. 涉及页面、按钮、表单、链接、弹窗、上传、下载、API、数据库、状态、后台操作的，再读相关的 `docs/flow-root/FLOW_ROOT_MAP_*.md` 与 `docs/flow-tree/*.md`
+
+每次改动前按补充指南第 0 节执行：通用规则始终生效，专项规则仅在对应属性和区域启用时生效；不得把 SEO、新标签页、安装包发布或自动更新强加给不适用的项目。首次索引接入完成后、业务开发前记录项目属性；后续维护沿用已记录的属性，模板同步不得覆盖。
 
 ## 二、索引缺失时怎么办（自举规则）
 
@@ -36,7 +30,7 @@
 所以「目录存在但只有 `.gitkeep`」＝ **尚未接入协议**，不是「没有索引也照样能改」。
 
 此时本轮的唯一任务是**生成索引**：读取真实文件系统，按 `AI_SYSTEM_RULES.md` 第六、七、十三章生成四类索引文件，**不修改任何业务代码**。
-生成完成后向用户报告索引结果，得到确认再转入正常开发。
+生成完成后向用户报告索引结果，得到确认再转入正常开发。初次接入仅允许建立真实的索引接入任务清单，不得提前开展业务开发。
 
 > 这条是为了破一个真实的死锁：规则要求「先读 ROOT_MAP 再读代码」，
 > 而新项目还没有 ROOT_MAP，生成 ROOT_MAP 又必须先读代码。
@@ -52,8 +46,9 @@ Step 2  读 ROOT_MAP 判断目标区域   ← 禁止在读到 ROOT_MAP 之前直
 Step 3  定位目标 TREE_MAP
 Step 3.5 变更影响分析              ← 未完成禁止改代码
 Step 4  只读 1~3 个必要代码文件
-Step 5  执行修改
-Step 6  同步更新索引
+Step 4.5 创建或更新 TODO（修改业务代码前）
+Step 5  按 TODO 逐项修改、验证、打钩
+Step 6  同步更新索引、验收并归档 TODO
 ```
 
 影响分析必须逐条回答：
@@ -63,6 +58,8 @@ Step 6  同步更新索引
 - 是否影响已有功能链路、关联功能
 - 是否影响 API、数据库、状态、权限、跳转、公共区域
 - 需要同步更新哪些 `ROOT_MAP` / `TREE_MAP` / `FLOW_ROOT_MAP` / `FLOW_TREE`
+
+TODO 必须遵循补充指南第 15 节：简单任务单文件，复杂任务采用总任务与子任务文件；每项验证后立即勾选。未完成任务不得归档，不得跳过必要验收。
 
 ## 四、改完之后
 
@@ -76,13 +73,19 @@ Step 6  同步更新索引
 
 必须同步：对应的 `docs/root/`、`docs/tree/`、`docs/flow-root/`、`docs/flow-tree/`。
 
-回复用户时必须明确说明：索引是否已同步、300 行限制是否满足、职责拆分是否完成、剩余例外文件及原因。
+完成任务后将对应 TODO 移入 `docs/todo/completed/`，修正关联链接，并同步相关索引。TODO 随代码与索引提交，在已授权的 Git 推送中同步至 GitHub。
+
+完成后核对项目属性与本次实际执行的专项规则；发现越界须修正。
+
+回复用户时必须明确说明：TODO 完成及归档状态、专项规则适用性、索引是否已同步、300 行限制是否满足、职责拆分是否完成、剩余例外文件及原因。
 
 ## 五、硬约束速查
 
 - ✘ 全项目扫描
 - ✘ 同时打开所有目录文件
 - ✘ 忽略 ROOT_MAP 直接改代码
+- ✘ 未建立 TODO 就修改业务代码
+- ✘ 未验证就勾选 TODO
 - ✘ 改完不更新索引
 - ✘ 索引里写不存在的结构（必须来源于真实文件系统）
 - ✘ 单文件超过 300 行
@@ -90,56 +93,3 @@ Step 6  同步更新索引
 - `FLOW_ID` 全局唯一；功能废弃不删除记录，标记「状态：已废弃 / 替代 FLOW_ID / 废弃原因」
 
 完整规则、格式示例、生成条件全部在 `docs/AI_SYSTEM_RULES.md`，本文件只做触发与摘要。
-
-## 六、本项目结构与固定命令
-
-```text
-main.go                    Wails 入口 / 单实例 / 资源嵌入
-internal/app/              控制器、绑定服务、窗口、托盘、事件
-internal/ai/               OpenAI Compatible 客户端、提示词、解析
-internal/checker/          统一查询接口、阿里云 SDK、显式 Mock
-internal/miner/            自动循环状态机、限流 Worker、评分
-internal/store/            SQLite 迁移、分页、队列、恢复
-internal/backup/           ZIP 快照、校验、提取
-internal/exporter/         TXT / CSV 导入导出
-internal/config/           设置、路径、JSON 持久化
-internal/credentials/      系统凭据存储
-internal/domain/           域名规范、IDN、限制校验
-internal/update/           GitHub Releases 检查、Ed25519 验签、Wails 更新器
-frontend/src/              Vue 主界面与设置
-build/                     Wails 构建配置与自有图标
-assets/logo.svg            唯一 Logo 设计源
-tools/                     Mock 服务、版本同步、Release 签名工具
-.github/workflows/         正式标签触发的发布流水线
-docs/                      README 截图、技术约束、四类索引
-```
-
-```powershell
-# 校验
-gofmt -w main.go internal
-go vet ./internal/... .
-go test ./internal/...
-cd frontend; npm run typecheck; npm run build; cd ..
-
-# 运行 / 构建
-wails3 dev
-wails3 build
-# 产物：bin/ai-domain-miner.exe
-
-# 版本与正式发布（只会由 v* 标签触发）
-go run ./tools/setversion 1.0.31
-git tag -a v1.0.31 -m "AI Domain Miner v1.0.31"
-git push origin v1.0.31
-```
-
-源码与 Releases 合并为公开仓库；Release 资产只存放二进制、SHA256SUMS.txt、`.sig` 与发布说明。
-禁止把 GitHub Token、签名私钥、数据库、日志或测试数据写入源码、Release 资产或更新包。
-更新包签名私钥只允许存在于 GitHub Actions Secret `UPDATE_SIGNING_KEY`；
-客户端固定公钥在 `internal/update/constants.go`。
-Release 说明源文件 `docs/releases/<tag>.md` 必须包含「新增功能 / 问题修复 / 优化改进」三个二级标题；
-页面由 `tools/release-notes` 根据实际 Assets 生成，下载链接不得手工编造。
-
-密钥红线：只允许 `internal/credentials` 写入 Windows Credential Manager / macOS Keychain；
-禁止出现在源码、设置 JSON、日志、ZIP 备份、导出文件或测试快照中。
-禁止把模拟查询结果当作真实注册状态。
-

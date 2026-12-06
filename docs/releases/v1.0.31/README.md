@@ -8,6 +8,8 @@
   <a href="README.ja.md">日本語</a>
 </p>
 
+[返回正式 Release](https://github.com/TaoJinGe/ai-domain-miner/releases/tag/v1.0.31)
+
 ## 新增功能
 
 - 合并「一键批量打分」和「域名AI打分」为一个「域名AI打分」按钮。
