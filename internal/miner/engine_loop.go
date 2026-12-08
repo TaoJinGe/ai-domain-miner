@@ -92,18 +92,19 @@ func (e *Engine) loop(ctx context.Context, runID uint64) {
 		if !e.checkLimits(ctx) {
 			return
 		}
-		if err := e.scanQueue(ctx); err != nil {
+		scoreErr := e.scoreRound(ctx)
+		if scoreErr != nil {
 			if ctx.Err() != nil {
 				return
 			}
-			if e.handleRoundError(ctx, err) {
+			if e.handleRoundError(ctx, scoreErr) {
 				return
 			}
 		}
 		if !e.checkLimits(ctx) {
 			return
 		}
-		if err := e.scoreRound(ctx); err != nil {
+		if err := e.scanQueue(ctx); err != nil {
 			if ctx.Err() != nil {
 				return
 			}

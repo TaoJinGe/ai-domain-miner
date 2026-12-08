@@ -14,6 +14,7 @@ export interface AISettings {
     "concurrency": number;
     "reviewHighScores": boolean;
     "reviewThreshold": number;
+    "qualityScore": number;
     "customGeneratePrompt": string;
     "customScorePrompt": string;
     "minPrefixLen": number;

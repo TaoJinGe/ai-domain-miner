@@ -111,9 +111,11 @@ function adjustQuality(delta: number) {
 }
 
 function setQuality(value: number) {
-  const next = Math.max(0, Math.min(10, Math.round((Number(value) || 0) * 10) / 10));
+  const next = Math.max(5, Math.min(10, Math.round((Number(value) || 0) * 10) / 10));
   localStorage.setItem("qualityScore", String(next));
   emit("qualityChange", next);
+  // Keep the backend threshold in sync so mining only pays for high scores.
+  Service.SetQualityScore(next).catch(() => undefined);
 }
 
 async function detectPage() {

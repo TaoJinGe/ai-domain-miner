@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"path/filepath"
 	"strings"
 	"time"
 
+	"aidomainminer/internal/config"
 	"aidomainminer/internal/domain"
 	"aidomainminer/internal/exporter"
 	"aidomainminer/internal/miner"
@@ -59,6 +61,27 @@ func (s *Service) StopScoring() error {
 		return errors.New("当前没有正在进行的批量打分")
 	}
 	return nil
+}
+
+// SetQualityScore persists the score threshold used to decide which domains
+// are worth a paid registration lookup. It is shared by the table filters and
+// the mining loop.
+func (s *Service) SetQualityScore(value float64) (float64, error) {
+	if value < 5 {
+		value = 5
+	}
+	if value > 10 {
+		value = 10
+	}
+	value = math.Round(value*10) / 10
+	_, err := s.controller.Config.Update(func(settings *config.Settings) error {
+		settings.AI.QualityScore = value
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return value, nil
 }
 
 // RequeryAllDomains requeues every stored domain for an explicit duplicate

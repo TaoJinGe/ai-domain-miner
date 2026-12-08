@@ -146,8 +146,9 @@ func TestEngineRunsAndStopsAtScanLimit(t *testing.T) {
 	if stats.Generated != 20 || stats.Scanned != 20 || stats.Available != 20 {
 		t.Fatalf("unexpected stats: %+v", stats)
 	}
-	if stats.Scored != 10 || stats.HighScore != 10 {
-		t.Fatalf("first round scoring expected: %+v", stats)
+	// Mining now scores the batch first, then only scans high-quality names.
+	if stats.Scored != 20 || stats.HighScore != 20 {
+		t.Fatalf("scoring should happen before scanning: %+v", stats)
 	}
 	snap := env.eng.Snapshot()
 	if snap.Tokens <= 0 || !strings.Contains(snap.LastError, "最大扫描数量") {

@@ -190,6 +190,15 @@ export function SaveSettings(input: $models.SettingsInput): $CancellablePromise<
     return $Call.ByID(3975277915, input);
 }
 
+/**
+ * SetQualityScore persists the score threshold used to decide which domains
+ * are worth a paid registration lookup. It is shared by the table filters and
+ * the mining loop.
+ */
+export function SetQualityScore(value: number): $CancellablePromise<number> {
+    return $Call.ByID(1063827880, value);
+}
+
 export function ShowMainWindow(): $CancellablePromise<void> {
     return $Call.ByID(1513750031);
 }

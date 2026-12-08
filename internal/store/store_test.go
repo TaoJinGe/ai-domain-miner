@@ -45,22 +45,28 @@ func TestStoreFlow(t *testing.T) {
 	if len(ids) != 3 {
 		t.Fatalf("ids: %v", ids)
 	}
-	pending, err := db.PendingForScan(ctx, 10)
-	if err != nil || len(pending) != 3 {
-		t.Fatalf("pending: %v %v", pending, err)
+	// Scoring now happens before any registration lookup.
+	unscored, err := db.PendingForScore(ctx, 10)
+	if err != nil || len(unscored) != 3 {
+		t.Fatalf("unscored before scan: %d %v", len(unscored), err)
+	}
+	for i, id := range ids {
+		score := 9.2
+		if i == 2 {
+			score = 5.0
+		}
+		if err := db.MarkScored(ctx, id, ScoreResult{Score: score, Meaning: "含义", Reason: "理由", Weakness: "缺点"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	high, err := db.PendingForScanAbove(ctx, 10, 8)
+	if err != nil || len(high) != 2 {
+		t.Fatalf("only high scores may be scanned: %d %v", len(high), err)
 	}
 	if err := db.MarkCheckResults(ctx, []CheckUpdate{
 		{ID: ids[0], Result: CheckResult{Status: StatusAvailable, Registrable: true, Message: "ok"}},
 		{ID: ids[1], Result: CheckResult{Status: StatusRegistered, Message: "in use"}},
-		{ID: ids[2], Result: CheckResult{Status: StatusAvailable, Registrable: true, Message: "ok"}},
 	}); err != nil {
-		t.Fatal(err)
-	}
-	unscored, err := db.PendingForScore(ctx, 10)
-	if err != nil || len(unscored) != 2 {
-		t.Fatalf("unscored: %d %v", len(unscored), err)
-	}
-	if err := db.MarkScored(ctx, ids[0], ScoreResult{Score: 9.2, Meaning: "阿尔法", Reason: "简洁", Weakness: "常见", PromptID: 0}); err != nil {
 		t.Fatal(err)
 	}
 	page, err := db.ListDomains(ctx, DomainQuery{Tab: TabAvailable, Page: 1, PageSize: 100})
@@ -68,26 +74,25 @@ func TestStoreFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	if page.Total != 1 || len(page.Items) != 1 || page.Items[0].Domain != "alpha.com" {
-		t.Fatalf("available page should only contain scored alpha: %+v", page)
+		t.Fatalf("available page should only contain registrable alpha: %+v", page)
+	}
+	unavailable, err := db.ListDomains(ctx, DomainQuery{Tab: TabUnavailable, Page: 1, PageSize: 100})
+	if err != nil || unavailable.Total != 1 || unavailable.Items[0].Domain != "beta.com" {
+		t.Fatalf("registered domains must leave the scoring tab: %+v %v", unavailable, err)
 	}
 	unscoredPage, err := db.ListDomains(ctx, DomainQuery{Tab: TabUnscored, Page: 1, PageSize: 100})
-	if err != nil || unscoredPage.Total != 2 {
-		t.Fatalf("unscored page should contain both unscored domains: %+v %v", unscoredPage, err)
+	if err != nil || unscoredPage.Total != 0 {
+		t.Fatalf("no domain should remain unscored: %+v %v", unscoredPage, err)
 	}
-	foundGamma := false
-	for _, item := range unscoredPage.Items {
-		if item.Domain == "gamma.com" {
-			foundGamma = true
-		}
-	}
-	if !foundGamma {
-		t.Fatalf("unscored page missing gamma: %+v", unscoredPage)
+	low, err := db.ListDomains(ctx, DomainQuery{Tab: TabLow, Page: 1, PageSize: 100})
+	if err != nil || low.Total != 1 || low.Items[0].Domain != "gamma.com" {
+		t.Fatalf("low quality tab: %+v %v", low, err)
 	}
 	stats, err := db.Stats(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if stats.Generated != 3 || stats.Scanned != 3 || stats.Available != 2 || stats.Unavailable != 1 || stats.Scored != 1 || stats.HighScore != 1 {
+	if stats.Generated != 3 || stats.Scanned != 2 || stats.Available != 1 || stats.Unavailable != 1 || stats.Scored != 3 || stats.HighScore != 2 {
 		t.Fatalf("unexpected stats: %+v", stats)
 	}
 }
@@ -151,7 +156,7 @@ func TestFiltersAndQueues(t *testing.T) {
 		t.Fatalf("requeue: %s %v", status, err)
 	}
 	scan, score, err := db.QueueCounts(ctx)
-	if err != nil || scan != 2 || score != 1 {
+	if err != nil || scan != 2 || score != 2 {
 		t.Fatalf("queue counts: %d %d %v", scan, score, err)
 	}
 }

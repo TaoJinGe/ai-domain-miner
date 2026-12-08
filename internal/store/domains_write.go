@@ -78,6 +78,10 @@ func (d *DB) InsertDomains(ctx context.Context, inputs []InsertInput) (InsertRes
 		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO queue(domain_id, action, created_at) VALUES(?, 'scan', ?)`, id, now); err != nil {
 			return result, err
 		}
+		// New domains are scored before any paid registration lookup.
+		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO queue(domain_id, action, created_at) VALUES(?, 'score', ?)`, id, now); err != nil {
+			return result, err
+		}
 		result.Inserted++
 		result.IDs = append(result.IDs, id)
 	}
@@ -169,11 +173,13 @@ func (d *DB) RequeueScores(ctx context.Context, ids []int64) error {
 	now := Now()
 	for _, id := range ids {
 		if _, err := tx.ExecContext(ctx, `UPDATE domains SET score=NULL, second_score=NULL, meaning='',
-			reason='', weakness='', scored_at=NULL, score_stale=0 WHERE id=? AND status IN ('available','premium')`, id); err != nil {
+			reason='', weakness='', scored_at=NULL, score_stale=0
+			WHERE id=? AND status IN ('pending','failed','unknown','available','premium')`, id); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO queue(domain_id, action, created_at)
-			SELECT id, 'score', ? FROM domains WHERE id=? AND registrable=1`, now, id); err != nil {
+			SELECT id, 'score', ? FROM domains
+			WHERE id=? AND status IN ('pending','failed','unknown','available','premium')`, now, id); err != nil {
 			return err
 		}
 	}
@@ -234,7 +240,8 @@ func (d *DB) RebuildQueues(ctx context.Context) error {
 		return err
 	}
 	_, err := d.sql.ExecContext(ctx, `INSERT OR IGNORE INTO queue(domain_id, action, created_at)
-		SELECT id, 'score', ? FROM domains WHERE registrable=1 AND score IS NULL`, now)
+		SELECT id, 'score', ? FROM domains
+		WHERE score IS NULL AND status IN ('pending','failed','unknown')`, now)
 	return err
 }
 

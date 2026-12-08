@@ -140,6 +140,10 @@ func (e *Engine) startMode(prompt string, mode string, reset bool) error {
 	e.providers = providers
 	e.mode = mode
 	e.scanMinScore = 0
+	if mode == ModeMining {
+		// Mining scores first and only pays for lookups on high-quality names.
+		e.scanMinScore = e.cfg.Get().AI.QualityScore
+	}
 	if providers.Checker != nil {
 		e.provider = providers.Checker.Mode()
 	} else {

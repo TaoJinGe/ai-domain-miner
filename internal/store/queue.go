@@ -39,7 +39,8 @@ func (d *DB) PendingForScore(ctx context.Context, limit int) ([]Domain, error) {
 	}
 	query := "SELECT " + prefixedDomainColumns("d") + ` FROM queue q
 		JOIN domains d ON d.id=q.domain_id
-		WHERE q.action='score' AND d.registrable=1 AND d.score IS NULL
+		WHERE q.action='score' AND d.score IS NULL
+			AND d.status IN ('pending','failed','unknown')
 		ORDER BY q.id ASC LIMIT ?`
 	rows, err := d.sql.QueryContext(ctx, query, limit)
 	if err != nil {

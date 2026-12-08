@@ -72,6 +72,7 @@ type AISettings struct {
 	Concurrency          int      `json:"concurrency"`
 	ReviewHighScores     bool     `json:"reviewHighScores"`
 	ReviewThreshold      float64  `json:"reviewThreshold"`
+	QualityScore         float64  `json:"qualityScore"`
 	CustomGeneratePrompt string   `json:"customGeneratePrompt"`
 	CustomScorePrompt    string   `json:"customScorePrompt"`
 	MinPrefixLen         int      `json:"minPrefixLen"`
@@ -118,6 +119,7 @@ func Defaults() Settings {
 			Concurrency:      3,
 			ReviewHighScores: true,
 			ReviewThreshold:  9.0,
+			QualityScore:     8.0,
 			MinPrefixLen:     2,
 			MaxPrefixLen:     15,
 			Suffixes:         []string{".com"},
@@ -198,6 +200,10 @@ func (s *Settings) Normalize() error {
 	ai.ScorePerRound = clampInt(ai.ScorePerRound, 1, 100)
 	ai.Concurrency = clampInt(ai.Concurrency, 1, 16)
 	ai.ReviewThreshold = clampFloat(ai.ReviewThreshold, 0, 10)
+	if ai.QualityScore <= 0 {
+		ai.QualityScore = 8
+	}
+	ai.QualityScore = clampFloat(ai.QualityScore, 5, 10)
 	ai.MinPrefixLen = clampInt(ai.MinPrefixLen, 1, 63)
 	ai.MaxPrefixLen = clampInt(ai.MaxPrefixLen, ai.MinPrefixLen, 63)
 	ai.Suffixes = normalizeSuffixes(ai.Suffixes)

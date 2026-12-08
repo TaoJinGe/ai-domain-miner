@@ -54,6 +54,10 @@ async function loadBootstrap(applyPrompt = false) {
   try {
     const data = await Service.GetBootstrap();
     bootstrap.value = data;
+    const quality = data.settings.ai?.qualityScore;
+    if (typeof quality === "number" && quality > 0) {
+      window.localStorage.setItem("qualityScore", String(quality));
+    }
     state.value = data.state;
     stats.value = data.stats;
     statsKey.value = new Date().toISOString();

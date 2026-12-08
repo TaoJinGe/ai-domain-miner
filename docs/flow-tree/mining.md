@@ -47,18 +47,18 @@
 
 ## FLOW_ID：MINER_LOOP_001
 
-- 功能名称：自动生成→查询→评分循环
+- 功能名称：自动生成→评分→查询循环
 - 入口页面：无（后台自动）
 - 触发点：`Engine.loop`
 - 前端文件：`frontend/src/App.vue`（监听 miner:update）
 - 前端函数或事件：`Events.On(miner:update)`
 - API/后端入口：无 HTTP；Wails 事件 `miner:update`
-- 后端核心文件：`internal/miner/engine_loop.go`、`generate.go`、`generate_stream.go`、`scan.go`、`score.go`、`internal/ai/stream.go`
+- 后端核心文件：`internal/miner/engine_loop.go`、`generate.go`、`generate_stream.go`、`score.go`、`scan.go`、`internal/ai/stream.go`
 - 数据影响：domains、queue、ai_usage、app_state；流式生成每完成一个域名即写入并发布事件
-- 状态变化：phase 在 generating/querying/scoring/waiting 间切换；generated 随每个流式域名递增；达到限制自动 paused
+- 状态变化：phase 依次 generating → scoring → querying → waiting；生成后先打分，仅分数 ≥ 质量分界的域名才进入阿里云检测；低质保留在低质分类不消耗查询额度
 - 关联功能：MINER_START_001、MINER_PAUSE_001、DOMAIN_LIST_001
 - 风险等级：高（Token/查询额度）
-- 验证方式：`go test ./internal/miner`；模拟模式下观察 10 个域名生成、查询、评分与去重；流式生成时表格逐条出现，不必等待全部 40 个完成
+- 验证方式：`go test ./internal/miner`；模拟模式下观察生成→打分→仅高分检测；已注册域名不进入 AI打分；低质不调用阿里云
 
 ## FLOW_ID：MINER_PAUSE_001
 

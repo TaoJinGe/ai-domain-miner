@@ -121,11 +121,10 @@ func buildWhere(q DomainQuery) (string, []any) {
 	}
 	switch q.Tab {
 	case TabAvailable:
-		conds = append(conds, "score >= ? AND registrable = 1")
+		conds = append(conds, "registrable = 1 AND (score IS NULL OR score >= ?)")
 		args = append(args, quality)
 	case TabUnavailable:
-		conds = append(conds, "score >= ? AND status IN ('registered','reserved')")
-		args = append(args, quality)
+		conds = append(conds, "status IN ('registered','reserved')")
 	case TabQuery:
 		conds = append(conds, "score >= ? AND status IN ('pending','failed','unknown')")
 		args = append(args, quality)
@@ -134,7 +133,9 @@ func buildWhere(q DomainQuery) (string, []any) {
 	case TabPending:
 		conds = append(conds, "status = 'pending'")
 	case TabUnscored:
-		conds = append(conds, "score IS NULL")
+		// Only domains that still need AI scoring. Already-detected registered
+		// domains must never appear here; they belong to the unavailable tab.
+		conds = append(conds, "score IS NULL AND status IN ('pending','failed','unknown')")
 	case TabHigh:
 		conds = append(conds, "score >= ? AND status IN ('pending','available','premium')")
 		args = append(args, quality)
