@@ -1,6 +1,6 @@
 ; AI Domain Miner — modern Inno Setup installer.
 ; Build with:
-;   ISCC.exe /DMyAppVersion=1.0.34 /DMyArch=x64compatible /DMyArchShort=amd64 setup.iss
+;   ISCC.exe /DMyAppVersion=1.0.35 /DMyArch=x64compatible /DMyArchShort=amd64 setup.iss
 
 #define MyAppName "AI 域名挖掘器"
 #define MyAppPublisher "AI Domain Miner"
@@ -9,7 +9,7 @@
 #define MyAppId "{{6F4D9E2A-3B7C-4D1E-9A8B-2C5E7F1D4A6B}"
 
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.34"
+  #define MyAppVersion "1.0.35"
 #endif
 
 #ifndef MyArch
@@ -123,5 +123,77 @@ begin
       '"' + ExpandConstant('{app}') + '" /grant "' + UserName + ':(OI)(CI)M"',
       '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   end;
+end;
+
+{ ---- Drive picker on the destination page -------------------------------- }
+
+var
+  DriveCombo: TNewComboBox;
+  DriveSync: Boolean;
+
+function InstallPathSuffix: String;
+var
+  Base: String;
+begin
+  { commonpf32 resolves to C:\Program Files (x86) on 64-bit Windows. }
+  Base := ExpandConstant('{commonpf32}');
+  Result := Copy(Base, 3, Length(Base) - 2);
+  if Result = '' then
+    Result := '\Program Files (x86)';
+end;
+
+procedure DriveComboChanged(Sender: TObject);
+var
+  Drive: String;
+begin
+  if DriveSync then
+    Exit;
+  if DriveCombo.ItemIndex < 0 then
+    Exit;
+  Drive := DriveCombo.Items[DriveCombo.ItemIndex];
+  WizardForm.DirEdit.Text := Drive + InstallPathSuffix + '\AI Domain Miner';
+end;
+
+procedure InitializeWizard;
+var
+  I: Integer;
+  Root: String;
+begin
+  DriveCombo := TNewComboBox.Create(WizardForm);
+  DriveCombo.Parent := WizardForm.SelectDirPage;
+  DriveCombo.Style := csDropDownList;
+  DriveCombo.Top := WizardForm.DirEdit.Top;
+  DriveCombo.Height := WizardForm.DirEdit.Height;
+  DriveCombo.Width := ScaleX(84);
+  { Make room at the right edge of the path box, before the Browse button. }
+  WizardForm.DirEdit.Width := WizardForm.DirEdit.Width - ScaleX(92);
+  DriveCombo.Left := WizardForm.DirEdit.Left + WizardForm.DirEdit.Width + ScaleX(4);
+  DriveCombo.ShowHint := True;
+  DriveCombo.Hint := '选择安装磁盘；目录仍为 Program Files (x86)\AI Domain Miner';
+
+  for I := Ord('C') to Ord('Z') do
+  begin
+    Root := Chr(I) + ':\';
+    if DirExists(Root) then
+      DriveCombo.Items.Add(Chr(I) + ':');
+  end;
+
+  DriveCombo.OnChange := @DriveComboChanged;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+var
+  Drive: String;
+  Index: Integer;
+begin
+  if CurPageID <> wpSelectDir then
+    Exit;
+  Drive := Uppercase(Copy(WizardForm.DirEdit.Text, 1, 2));
+  Index := DriveCombo.Items.IndexOf(Drive);
+  if Index < 0 then
+    Exit;
+  DriveSync := True;
+  DriveCombo.ItemIndex := Index;
+  DriveSync := False;
 end;
 
