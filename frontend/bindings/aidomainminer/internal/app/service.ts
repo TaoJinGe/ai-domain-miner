@@ -166,6 +166,13 @@ export function RescoreDomains(ids: number[] | null): $CancellablePromise<void> 
     return $Call.ByID(2617718917, ids);
 }
 
+/**
+ * RescoreZeroScores repairs stored zeros caused by a model/parser mismatch.
+ */
+export function RescoreZeroScores(): $CancellablePromise<number> {
+    return $Call.ByID(513357081);
+}
+
 export function RestartToUpdate(): $CancellablePromise<void> {
     return $Call.ByID(3435807534);
 }

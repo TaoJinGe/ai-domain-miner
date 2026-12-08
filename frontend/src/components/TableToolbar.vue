@@ -81,6 +81,18 @@ async function scoreAllAvailable() {
   }
 }
 
+async function rescoreZeros() {
+  working.value = true;
+  try {
+    const count = await Service.RescoreZeroScores();
+    emit("toast", `已提交 ${count} 个 0 分域名重新评分`, "success");
+  } catch (error) {
+    emit("toast", errorText(error), "error");
+  } finally {
+    working.value = false;
+  }
+}
+
 async function requeryAll() {
   working.value = true;
   try {
@@ -194,6 +206,9 @@ async function stopScoring() {
   <div class="table-toolbar">
     <button class="btn small" :disabled="busy || working" title="给所有未评分域名打分，直到全部完成并分类" @click="scoreAllAvailable">
       <BaseIcon name="sparkles" :size="13" />域名AI打分
+    </button>
+    <button class="btn ghost small" :disabled="busy || working" title="把已存为 0 分的历史域名重新提交评分" @click="rescoreZeros">
+      重评0分
     </button>
     <button class="btn danger small" :disabled="!working && state?.phase !== 'scoring'" @click="stopScoring">
       <BaseIcon name="stop" :size="11" />停止打分

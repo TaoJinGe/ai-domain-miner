@@ -58,7 +58,7 @@
 - 状态变化：phase 依次 generating → scoring → querying → waiting；开始挖掘时先把 failed/unknown 重新入队，优先补做未评分和待检测域名，遗留清空后才生成新域名；仅分数 ≥ 质量分界的域名进入阿里云检测；连续失败自动暂停
 - 关联功能：MINER_START_001、MINER_PAUSE_001、DOMAIN_LIST_001
 - 风险等级：高（Token/查询额度）
-- 验证方式：`go test ./internal/miner`；模拟模式下观察生成→打分→仅高分检测；已注册域名不进入 AI打分；低质不调用阿里云
+- 验证方式：`go test ./internal/miner`；模拟模式下观察生成→打分→仅高分检测；已注册域名不进入 AI打分；低分不调用阿里云
 
 ## FLOW_ID：MINER_PAUSE_001
 

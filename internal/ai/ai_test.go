@@ -63,6 +63,41 @@ func TestParseStructuredScoresUsesGoWeightedCap(t *testing.T) {
 	}
 }
 
+func TestParseFlatDimensionScores(t *testing.T) {
+	// Some models flatten the six dimensions instead of nesting them.
+	content := `{"scores":[{"domain":"flat.com","qualified":true,
+		"businessFit":8,"userClarity":8,"memorability":8,"language":8,"brevity":8,"brandPotential":8,
+		"meaning":"含义","strengths":"优点","weaknesses":"缺点"}]}`
+	items, err := parseScores(content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || items[0].Score < 7.5 {
+		t.Fatalf("flat dimensions must be scored, got %#v", items)
+	}
+}
+
+func TestParseDimensionsAlias(t *testing.T) {
+	content := `{"scores":[{"domain":"alias.com","dimensions":{"businessFit":9,"userClarity":9,"memorability":9,"language":9,"brevity":9,"brandPotential":9}}]}`
+	items, err := parseScores(content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || items[0].Score < 8.5 {
+		t.Fatalf("dimensions alias must be parsed, got %#v", items)
+	}
+}
+
+func TestParseLegacyScoreFallback(t *testing.T) {
+	items, err := parseScores(`{"scores":[{"domain":"legacy.com","score":7.8}]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || items[0].Score < 7.7 {
+		t.Fatalf("legacy score fallback failed: %#v", items)
+	}
+}
+
 func TestParseDisqualifiedScore(t *testing.T) {
 	items, err := parseScores(`{"scores":[{"domain":"bad.com","qualified":false,"dimension_scores":{"businessFit":9}}]}`)
 	if err != nil {

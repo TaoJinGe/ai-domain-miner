@@ -56,6 +56,21 @@ func (s *Service) RescoreAllAvailable() (int, error) {
 	return len(ids), nil
 }
 
+// RescoreZeroScores repairs stored zeros caused by a model/parser mismatch.
+func (s *Service) RescoreZeroScores() (int, error) {
+	ids, err := s.controller.DB.IDsWithZeroScore(context.Background(), 200)
+	if err != nil {
+		return 0, err
+	}
+	if len(ids) == 0 {
+		return 0, errors.New("当前没有 0 分域名")
+	}
+	if err := s.controller.Engine.Rescore(context.Background(), ids); err != nil {
+		return 0, err
+	}
+	return len(ids), nil
+}
+
 func (s *Service) StopScoring() error {
 	if !s.controller.Engine.CancelScoring() {
 		return errors.New("当前没有正在进行的批量打分")

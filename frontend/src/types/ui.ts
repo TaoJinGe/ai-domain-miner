@@ -18,7 +18,7 @@ export const TABS: TabDef[] = [
   { key: "available", label: "可注册" },
   { key: "unavailable", label: "不可注册" },
   { key: "unscored", label: "AI打分" },
-  { key: "low", label: "低质" },
+  { key: "low", label: "低分" },
 ];
 
 export const STATUS_OPTIONS = [

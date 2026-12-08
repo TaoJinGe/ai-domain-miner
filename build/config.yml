@@ -11,7 +11,7 @@ info:
   description: "AI 驱动的域名生成、注册查询与自动评分桌面工具" # The application description
   copyright: "Copyright (c) 2026 AI Domain Miner" # Copyright text
   comments: "AI Domain Miner" # Comments
-  version: "1.0.35" # The application version
+  version: "1.0.36" # The application version
   # cfBundleIconName: "appicon" # The macOS icon name in Assets.car icon bundles (optional)
   #                               # Should match the name of your .icon file without the extension
   #                               # If not set and Assets.car exists, defaults to "appicon"
