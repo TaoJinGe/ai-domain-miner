@@ -10,6 +10,7 @@ OpenAI Compatible 客户端与提示词层。禁止把 API Key 写入本目录�
 | `stream.go` | SSE 流式生成解析，完整域名对象立即回调 | MINER_LOOP_001；表格逐条出现 |
 | `prompts.go` | 生成、评分、二次复核的独立系统提示词 | 生成质量、评分严格性 |
 | `parse.go` | Markdown/前后缀文本中的 JSON 容错提取、域名/评分解析 | 输出稳健性 |
+| `dimensions.go` | 六维评分的嵌套/平铺/数组/别名兼容解析 | 输出稳健性 |
 | `generate.go` | 生成请求、结果清洗去重 | MINER_LOOP_001 |
 | `score.go` | 评分请求、仅评分输入域名、忽略越界结果 | MINER_LOOP_001 |
 | `ai_test.go` | JSON 解析、HTTP、认证失败单元测试 | 测试文件 |

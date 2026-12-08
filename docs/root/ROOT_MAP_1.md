@@ -103,6 +103,7 @@
 | `/internal/ai/client.go` | OpenAI Compatible HTTP 客户端、重试、超时、错误分类 | AI 调用 |
 | `/internal/ai/prompts.go` | 生成/评分/复核系统提示词 | 生成与评分质量 |
 | `/internal/ai/parse.go` | 容错 JSON 提取、域名/评分解析 | AI 输出解析 |
+| `/internal/ai/dimensions.go` | 六维评分的嵌套/平铺/数组/别名兼容解析 | AI 输出解析 |
 | `/internal/ai/generate.go` | 生成请求与结果去重 | 生成 |
 | `/internal/ai/score.go` | 评分请求与输入域名过滤 | 评分 |
 | `/internal/ai/types.go` | AI 数据结构、错误、退避 | AI 契约 |
