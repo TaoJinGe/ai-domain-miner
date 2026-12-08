@@ -7,9 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"aidomainminer/internal/config"
 	"aidomainminer/internal/logging"
-	"aidomainminer/internal/store"
 )
 
 func (e *Engine) Init(ctx context.Context) {
@@ -174,40 +172,18 @@ func (e *Engine) startMode(prompt string, mode string, reset bool) error {
 	e.mu.Unlock()
 	logging.Infof("engine running mode=%s provider=%s model=%s generate_model=%s", mode, e.provider,
 		e.cfg.Get().AI.Model, e.cfg.Get().AI.GenerateModelName())
+	if mode == ModeMining {
+		// Retry yesterday's failures before generating anything new.
+		if n, err := e.db.RequeueFailedChecks(context.Background()); err == nil && n > 0 {
+			logging.Infof("mining backlog requeued failed=%d", n)
+		}
+	}
 	e.publish()
 	if old != nil && old.AI != nil {
 		old.AI.Close()
 	}
 	go e.loop(ctx, runID)
 	return nil
-}
-
-func (e *Engine) preparePrompt(prompt string) (store.Prompt, error) {
-	ctx := context.Background()
-	p, created, err := e.db.EnsurePrompt(ctx, prompt)
-	if err != nil {
-		return p, err
-	}
-	settings := e.cfg.Get()
-	if created || settings.ActivePromptID != p.ID {
-		if err := e.db.MarkScoreStaleness(ctx, p.ID); err != nil {
-			return p, err
-		}
-		_ = e.db.SetActivePromptID(ctx, p.ID)
-		_, err = e.cfg.Update(func(s *config.Settings) error {
-			s.ActivePromptID = p.ID
-			s.LastPrompt = prompt
-			return nil
-		})
-		return p, err
-	}
-	if settings.LastPrompt != prompt {
-		_, err = e.cfg.Update(func(s *config.Settings) error {
-			s.LastPrompt = prompt
-			return nil
-		})
-	}
-	return p, err
 }
 
 func (e *Engine) Pause(reason string) {

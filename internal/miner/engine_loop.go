@@ -73,6 +73,47 @@ func (e *Engine) loop(ctx context.Context, runID uint64) {
 			logging.Infof("miner loop stopped by limits run=%d", runID)
 			return
 		}
+		// Finish the previous backlog before generating anything new: score
+		// first, then pay for lookups only on the high-quality names.
+		quality := e.cfg.Get().AI.QualityScore
+		if counts, err := e.db.TabCounts(ctx, quality); err == nil {
+			if counts.Unscored > 0 {
+				e.mu.Lock()
+				e.setPhaseLocked(PhaseScoring, "正在补做之前未完成的 AI 打分…")
+				e.mu.Unlock()
+				e.publish()
+				if err := e.scoreRound(ctx); err != nil {
+					if ctx.Err() != nil {
+						return
+					}
+					if e.handleRoundError(ctx, err) {
+						return
+					}
+				}
+				if !sleepContext(ctx, 300*time.Millisecond) {
+					return
+				}
+				continue
+			}
+			if counts.Query > 0 {
+				e.mu.Lock()
+				e.setPhaseLocked(PhaseQuerying, "正在补做之前未完成的注册检测…")
+				e.mu.Unlock()
+				e.publish()
+				if err := e.scanQueue(ctx); err != nil {
+					if ctx.Err() != nil {
+						return
+					}
+					if e.handleRoundError(ctx, err) {
+						return
+					}
+				}
+				if !sleepContext(ctx, 300*time.Millisecond) {
+					return
+				}
+				continue
+			}
+		}
 		e.mu.Lock()
 		if e.runID != runID {
 			e.mu.Unlock()

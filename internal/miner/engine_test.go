@@ -18,11 +18,13 @@ type fakeAI struct {
 	mu         sync.Mutex
 	generated  int
 	scoreCalls int
+	events     []string
 }
 
 func (f *fakeAI) Generate(_ context.Context, req ai.GenerateRequest) ([]ai.DomainCandidate, ai.Usage, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.events = append(f.events, "generate")
 	items := make([]ai.DomainCandidate, 0, req.Count)
 	for i := 0; i < req.Count; i++ {
 		n := f.generated
@@ -35,6 +37,7 @@ func (f *fakeAI) Generate(_ context.Context, req ai.GenerateRequest) ([]ai.Domai
 func (f *fakeAI) Score(_ context.Context, req ai.ScoreRequest) ([]ai.ScoreItem, ai.Usage, error) {
 	f.mu.Lock()
 	f.scoreCalls++
+	f.events = append(f.events, "score")
 	f.mu.Unlock()
 	items := make([]ai.ScoreItem, 0, len(req.Items))
 	for _, item := range req.Items {
@@ -51,6 +54,15 @@ func (f *fakeAI) calls() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.generated
+}
+
+func (f *fakeAI) firstEvent() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.events) == 0 {
+		return ""
+	}
+	return f.events[0]
 }
 
 func fakeWord(n int) string {

@@ -53,7 +53,8 @@
 | --- | --- | --- |
 | `/internal/miner/` | 自动挖掘目录，负责循环状态机、限流 Worker、评分与手动补查 | 持续任务与 API 费用 |
 | `/internal/miner/engine_types.go` | 引擎状态/阶段、快照、Provider 接口、内存字段 | 状态机契约（FLOW_ID：MINER_START_001） |
-| `/internal/miner/engine_lifecycle.go` | 启动/恢复/暂停/停止/休眠、提示词版本激活、状态持久化 | 任务生命周期（FLOW_ID：MINER_START_001、MINER_PAUSE_001、MINER_RESUME_001、MINER_STOP_001） |
+| `/internal/miner/engine_lifecycle.go` | 启动/恢复/暂停/停止/休眠、状态持久化 | 任务生命周期（FLOW_ID：MINER_START_001、MINER_PAUSE_001、MINER_RESUME_001、MINER_STOP_001） |
+| `/internal/miner/engine_prompt.go` | 提示词激活、评分失效标记与上次提示词保存 | 提示词切换（FLOW_ID：MINER_START_001、SETTINGS_PROMPT_AUTOSAVE_001） |
 | `/internal/miner/engine_loop.go` | 自动循环、限制检查、错误退避 | 持续挖掘（FLOW_ID：MINER_LOOP_001） |
 | `/internal/miner/generate.go` | 生成轮次、规范化去重、低命中自适应、Token 统计 | 生成与去重（FLOW_ID：MINER_LOOP_001） |
 | `/internal/miner/scan.go` | 查询 Worker Pool、统一限流、查询结果批写、致命错误暂停 | 阿里云扫描（FLOW_ID：MINER_LOOP_001） |
