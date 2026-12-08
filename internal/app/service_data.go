@@ -13,6 +13,7 @@ import (
 	"aidomainminer/internal/domain"
 	"aidomainminer/internal/exporter"
 	"aidomainminer/internal/miner"
+	"aidomainminer/internal/quality"
 	"aidomainminer/internal/store"
 )
 
@@ -43,27 +44,12 @@ func (s *Service) RescoreDomains(ids []int64) error {
 // RescoreAllAvailable scores every domain that does not have a score yet.
 // Scoring can happen before detection; registrability is not required.
 func (s *Service) RescoreAllAvailable() (int, error) {
-	ids, err := s.controller.DB.IDsForScoring(context.Background(), 200)
+	ids, err := s.controller.DB.IDsForScoring(context.Background(), 200, quality.RuleVersion)
 	if err != nil {
 		return 0, err
 	}
 	if len(ids) == 0 {
 		return 0, errors.New("当前没有未评分的域名")
-	}
-	if err := s.controller.Engine.Rescore(context.Background(), ids); err != nil {
-		return 0, err
-	}
-	return len(ids), nil
-}
-
-// RescoreZeroScores repairs stored zeros caused by a model/parser mismatch.
-func (s *Service) RescoreZeroScores() (int, error) {
-	ids, err := s.controller.DB.IDsWithZeroScore(context.Background(), 200)
-	if err != nil {
-		return 0, err
-	}
-	if len(ids) == 0 {
-		return 0, errors.New("当前没有 0 分域名")
 	}
 	if err := s.controller.Engine.Rescore(context.Background(), ids); err != nil {
 		return 0, err

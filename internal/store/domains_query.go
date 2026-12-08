@@ -207,12 +207,14 @@ func buildOrder(q DomainQuery) string {
 	return col + " " + dir + ", id " + dir
 }
 
-func (d *DB) IDsForScoring(ctx context.Context, limit int) ([]int64, error) {
+func (d *DB) IDsForScoring(ctx context.Context, limit int, ruleVersion string) ([]int64, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 200
 	}
 	rows, err := d.sql.QueryContext(ctx, `SELECT id FROM domains
-		WHERE score IS NULL ORDER BY generated_at DESC LIMIT ?`, limit)
+		WHERE score IS NULL
+			OR (score <= 0 AND COALESCE(score_rule_version, '') <> ?)
+		ORDER BY generated_at DESC LIMIT ?`, ruleVersion, limit)
 	if err != nil {
 		return nil, err
 	}

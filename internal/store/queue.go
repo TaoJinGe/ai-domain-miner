@@ -33,29 +33,6 @@ func (d *DB) PendingForScanAbove(ctx context.Context, limit int, minScore float6
 	return scanDomains(rows)
 }
 
-// IDsWithZeroScore returns domains whose stored score is zero, so a parser or
-// model outage can be repaired without re-scoring the whole table.
-func (d *DB) IDsWithZeroScore(ctx context.Context, limit int) ([]int64, error) {
-	if limit <= 0 || limit > 200 {
-		limit = 200
-	}
-	rows, err := d.sql.QueryContext(ctx, `SELECT id FROM domains
-		WHERE score IS NOT NULL AND score <= 0 ORDER BY id DESC LIMIT ?`, limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var ids []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	return ids, rows.Err()
-}
-
 func (d *DB) PendingForScore(ctx context.Context, limit int) ([]Domain, error) {
 	if limit <= 0 {
 		limit = 20
