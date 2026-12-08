@@ -187,16 +187,22 @@ func (e *Engine) saveCheckOutcomes(outcomes []checkOutcome) (string, error) {
 	}
 	e.mu.Lock()
 	e.scanned += int64(len(updates))
+	batchErrors := 0
 	for _, o := range outcomes {
 		if o.result.Canceled {
 			continue
 		}
 		if o.result.Error != "" {
-			e.errors++
-		} else {
-			e.errors = 0
+			batchErrors++
 		}
 	}
+	if batchErrors > 0 {
+		e.errors++
+	} else {
+		e.errors = 0
+	}
+	errorsNow := e.errors
+	limit := e.cfg.Get().Limits.ConsecutiveErrors
 	e.lastMsg = fmt.Sprintf("本批完成 %d 个：可注册 %d、不可注册 %d、保留 %d、失败 %d、未知 %d",
 		len(updates), counts[checker.StatusAvailable], counts[checker.StatusRegistered],
 		counts[checker.StatusReserved], counts[checker.StatusFailed], counts[checker.StatusUnknown])
@@ -207,5 +213,8 @@ func (e *Engine) saveCheckOutcomes(outcomes []checkOutcome) (string, error) {
 	e.saveLocked()
 	e.mu.Unlock()
 	e.publish()
+	if batchErrors > 0 && limit > 0 && errorsNow >= limit {
+		e.Pause(fmt.Sprintf("连续 %d 批阿里云查询失败，可能已触发额度或频率限制，任务已自动暂停；请稍后点击「继续挖掘」重试", errorsNow))
+	}
 	return fatalMessage, nil
 }

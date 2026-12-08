@@ -75,7 +75,7 @@ func (e *Engine) scoreItems(ctx context.Context, providers *Providers, items []s
 	e.mu.Lock()
 	e.scored += marked
 	e.high += highCount
-	e.errors = 0
+	// Keep the consecutive-failure streak; a clean round resets it in loop().
 	e.lastMsg = fmt.Sprintf("完成 %d 个域名评分，其中 9 分以上 %d 个；本轮 %d 个未获评分已延后", marked, highCount, len(missing))
 	logging.Infof("score batch done marked=%d high=%d missing=%d chunks=%d", marked, highCount, len(missing), len(chunks))
 	e.saveLocked()

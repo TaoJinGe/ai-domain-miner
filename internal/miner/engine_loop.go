@@ -34,6 +34,8 @@ func (e *Engine) loop(ctx context.Context, runID uint64) {
 				if e.handleRoundError(ctx, err) {
 					return
 				}
+			} else {
+				e.resetErrorStreak()
 			}
 			if !sleepContext(ctx, 800*time.Millisecond) {
 				return
@@ -59,6 +61,8 @@ func (e *Engine) loop(ctx context.Context, runID uint64) {
 				if e.handleRoundError(ctx, err) {
 					return
 				}
+			} else {
+				e.resetErrorStreak()
 			}
 			if !sleepContext(ctx, 2*time.Second) {
 				return
@@ -112,6 +116,8 @@ func (e *Engine) loop(ctx context.Context, runID uint64) {
 				return
 			}
 		}
+		// A clean full round proves the APIs recovered: reset the streak.
+		e.resetErrorStreak()
 		e.mu.Lock()
 		e.setPhaseLocked(PhaseWaiting, "等待进入下一轮…")
 		e.saveLocked()
@@ -128,16 +134,34 @@ func (e *Engine) handleRoundError(ctx context.Context, err error) bool {
 	fatal := errors.As(err, &apiErr) && apiErr.Fatal
 	e.mu.Lock()
 	e.errors++
+	errorsNow := e.errors
 	e.lastErr = err.Error()
+	limit := e.cfg.Get().Limits.ConsecutiveErrors
+	e.saveLocked()
 	e.mu.Unlock()
 	e.publish()
 	if fatal {
 		e.Pause("AI 接口错误，任务已自动暂停：" + err.Error())
 		return true
 	}
-	logging.Warnf("miner round error, continuing: %v", err)
+	if limit > 0 && errorsNow >= limit {
+		e.Pause(fmt.Sprintf("连续 %d 次 AI 调用失败，可能已触发额度或频率限制，任务已自动暂停；请稍后点击「继续挖掘」重试：%s", errorsNow, err.Error()))
+		return true
+	}
+	logging.Warnf("miner round error (%d/%d), retrying: %v", errorsNow, limit, err)
 	_ = sleepContext(ctx, 3*time.Second)
 	return false
+}
+
+// resetErrorStreak clears the consecutive-failure counter after a clean round.
+func (e *Engine) resetErrorStreak() {
+	e.mu.Lock()
+	if e.errors != 0 || e.lastErr != "" {
+		e.errors = 0
+		e.lastErr = ""
+		e.saveLocked()
+	}
+	e.mu.Unlock()
 }
 
 func (e *Engine) checkLimits(ctx context.Context) bool {
