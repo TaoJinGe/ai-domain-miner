@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"aidomainminer/internal/config"
+	"aidomainminer/internal/quality"
 )
 
 func TestParseGeneratedLooseJSON(t *testing.T) {
@@ -39,8 +40,11 @@ func TestParseScoresClamp(t *testing.T) {
 	if len(items) != 3 {
 		t.Fatalf("unexpected items: %#v", items)
 	}
-	if items[0].Score != 10 || items[1].Score != 0 || items[2].Score != 8.4 {
-		t.Fatalf("scores not clamped: %#v", items)
+	if items[0].Score != 10 || items[1].Score != 3.5 || items[2].Score != 8.4 {
+		t.Fatalf("scores not clamped, zero must become a real score: %#v", items)
+	}
+	if items[2].ReviewScore != 8.4 {
+		t.Fatalf("review score should equal the parsed score: %#v", items[2])
 	}
 }
 
@@ -129,10 +133,19 @@ func TestParseDisqualifiedScore(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(items) != 1 || items[0].Qualified || items[0].Score != 0 || items[0].Recommendation != "淘汰" {
+	// Disqualified domains keep a real low score instead of zero.
+	if len(items) != 1 || items[0].Qualified || items[0].Score <= 0 || items[0].Score > 3.5 {
 		t.Fatalf("unexpected disqualified item: %#v", items)
 	}
+	if items[0].Recommendation != "淘汰" {
+		t.Fatalf("disqualified recommendation: %#v", items[0])
+	}
+	if got := qualityLevel(items[0].Score); got != "不建议" {
+		t.Fatalf("low score level: %s", got)
+	}
 }
+
+func qualityLevel(score float64) string { return quality.Level(score) }
 
 func TestGenerateHTTP(t *testing.T) {
 	var auth string

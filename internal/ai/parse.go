@@ -106,22 +106,28 @@ func parseScores(content string) ([]ScoreItem, error) {
 		capScore, capReasons := quality.Cap(item.DefectCodes)
 		item.Cap = capScore
 		item.CapReason = strings.Join(capReasons, "；")
+		weighted := quality.Weighted(quality.DimensionScores{
+			BusinessFit: item.Dimensions.BusinessFit, UserClarity: item.Dimensions.UserClarity,
+			Memorability: item.Dimensions.Memorability, Language: item.Dimensions.Language,
+			Brevity: item.Dimensions.Brevity, BrandPotential: item.Dimensions.BrandPotential,
+		})
+		if weighted <= 0 {
+			weighted = numberFieldDefault(m, 0, "score", "rating", "value")
+		}
+		// A disqualified domain still keeps a real, low score. Zero is reserved
+		// for "not scored yet" and must never be written here.
 		if !item.Qualified {
-			item.Score = 0
-			item.Recommendation = "淘汰"
-		} else {
-			weighted := quality.Weighted(quality.DimensionScores{
-				BusinessFit: item.Dimensions.BusinessFit, UserClarity: item.Dimensions.UserClarity,
-				Memorability: item.Dimensions.Memorability, Language: item.Dimensions.Language,
-				Brevity: item.Dimensions.Brevity, BrandPotential: item.Dimensions.BrandPotential,
-			})
-			if weighted <= 0 {
-				weighted = numberFieldDefault(m, 0, "score", "rating", "value")
+			capScore = quality.EliminatedCap
+			if weighted > capScore {
+				weighted = capScore
 			}
-			item.Score = quality.Final(weighted, capScore)
-			if item.Recommendation == "" {
-				item.Recommendation = quality.Recommendation(item.Qualified, item.Score)
-			}
+		}
+		item.Score = quality.Final(weighted, capScore)
+		if item.Score <= 0 {
+			item.Score = quality.EliminatedCap
+		}
+		if item.Recommendation == "" {
+			item.Recommendation = quality.Recommendation(item.Qualified, item.Score)
 		}
 		item.InitialScore = item.Score
 		item.ReviewScore = item.Score

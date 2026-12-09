@@ -114,7 +114,7 @@ function scoreLevel(score: number): string {
             </button>
           </td>
           <td class="col-score">
-            <span v-if="item.score !== null" class="score-cell">
+            <span v-if="item.score !== null && item.score > 0" class="score-cell">
               <span class="score-value" :class="scoreClass(item.score)">{{ item.score.toFixed(1) }}</span>
               <span class="score-level">{{ scoreLevel(item.score) }}</span>
               <span v-if="item.scoreStale" class="score-stale" title="该评分基于历史提示词">旧</span>

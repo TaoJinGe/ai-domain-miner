@@ -116,9 +116,13 @@ func (e *Engine) scoreChunk(ctx context.Context, providers *Providers, items []s
 	}
 	for i := range scores {
 		if hard := quality.Validate(scores[i].Domain, rules); !hard.Qualified {
+			// Keep a real score even when a hard rule fails; zero means
+			// "not scored yet" and must never be stored here.
 			scores[i].Qualified = false
-			scores[i].Score = 0
-			scores[i].InitialScore = 0
+			if scores[i].Score <= 0 || scores[i].Score > quality.EliminatedCap {
+				scores[i].Score = quality.EliminatedCap
+			}
+			scores[i].InitialScore = scores[i].Score
 			scores[i].Weaknesses = "硬性要求不合格: " + hard.Reason
 			scores[i].Recommendation = "淘汰"
 		}

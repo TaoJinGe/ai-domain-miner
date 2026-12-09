@@ -12,7 +12,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const SchemaVersion = 2
+const SchemaVersion = 3
 
 // DB owns the single SQLite connection pool used by the application.
 type DB struct {
@@ -132,7 +132,7 @@ func (d *DB) migrate(ctx context.Context) error {
 			key TEXT PRIMARY KEY,
 			value TEXT NOT NULL
 		)`,
-		`INSERT INTO schema_meta(key, value) VALUES('version', '2')
+		`INSERT INTO schema_meta(key, value) VALUES('version', '3')
 			ON CONFLICT(key) DO NOTHING`,
 	}
 	tx, err := d.sql.BeginTx(ctx, nil)
@@ -167,6 +167,24 @@ func (d *DB) migrate(ctx context.Context) error {
 			return err
 		}
 		version = "2"
+	}
+	if version == "2" {
+		// v3 repairs legacy rows: a stored 0 meant "score parser failed" and
+		// blocked re-scoring. Clearing it puts the domain back in the queue so
+		// the normal AI scoring action produces a real score.
+		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO queue(domain_id, action, created_at)
+			SELECT id, 'score', ? FROM domains WHERE score IS NOT NULL AND score <= 0`, Now()); err != nil {
+			return fmt.Errorf("修复 0 分历史数据失败: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE domains SET score=NULL, score_initial=NULL,
+			score_review=NULL, score_detail='', score_rule_version=''
+			WHERE score IS NOT NULL AND score <= 0`); err != nil {
+			return fmt.Errorf("修复 0 分历史数据失败: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE schema_meta SET value='3' WHERE key='version'`); err != nil {
+			return err
+		}
+		version = "3"
 	}
 	if version != fmt.Sprint(SchemaVersion) {
 		return fmt.Errorf("不支持的数据库版本 %s（当前程序支持 %d）", version, SchemaVersion)
