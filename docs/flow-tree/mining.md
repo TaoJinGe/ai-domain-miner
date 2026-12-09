@@ -55,7 +55,7 @@
 - API/后端入口：无 HTTP；Wails 事件 `miner:update`
 - 后端核心文件：`internal/miner/engine_loop.go`、`generate.go`、`generate_stream.go`、`score.go`、`scan.go`、`internal/ai/stream.go`
 - 数据影响：domains、queue、ai_usage、app_state；流式生成每完成一个域名即写入并发布事件
-- 状态变化：phase 依次 generating → scoring → querying → waiting；开始挖掘时先把 failed/unknown 重新入队，优先补做未评分和待检测域名，遗留清空后才生成新域名；仅分数 ≥ 质量分界的域名进入阿里云检测；连续失败自动暂停；手动「域名AI打分」只处理当前页需评分域名，完成即停
+- 状态变化：phase 依次 generating → scoring → querying → waiting；开始挖掘时先把 failed/unknown 重新入队，优先补做未评分和待检测域名，遗留清空后才生成新域名；仅分数 ≥ 质量分界的域名进入阿里云检测；连续失败自动暂停；手动「域名AI打分」按当前分类全量分批评分，完成即停
 - 关联功能：MINER_START_001、MINER_PAUSE_001、DOMAIN_LIST_001
 - 风险等级：高（Token/查询额度）
 - 验证方式：`go test ./internal/miner`；模拟模式下观察生成→打分→仅高分检测；已注册域名不进入 AI打分；低分不调用阿里云

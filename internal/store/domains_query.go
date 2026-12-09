@@ -222,6 +222,34 @@ func (d *DB) IDsForScoring(ctx context.Context, limit int, ruleVersion string) (
 	return scanIDs(rows)
 }
 
+func (d *DB) IDsForScoreCategory(ctx context.Context, tab string, quality float64, limit int) ([]int64, error) {
+	if limit <= 0 || limit > 5000 {
+		limit = 5000
+	}
+	where := "score IS NULL OR score <= 0"
+	args := []any{}
+	switch tab {
+	case TabLow:
+		where = "score IS NOT NULL AND score < ?"
+		args = append(args, quality)
+	case TabUnscored:
+		where = "score IS NULL AND status IN ('pending','failed','unknown')"
+	case TabAvailable:
+		where = "registrable = 1 AND (score IS NULL OR score <= 0)"
+	case TabUnavailable:
+		where = "status IN ('registered','reserved') AND (score IS NULL OR score <= 0)"
+	case TabQuery:
+		where = "status IN ('pending','failed','unknown') AND (score IS NULL OR score <= 0)"
+	}
+	args = append(args, limit)
+	rows, err := d.sql.QueryContext(ctx, "SELECT id FROM domains WHERE "+where+" ORDER BY generated_at DESC LIMIT ?", args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanIDs(rows)
+}
+
 func (d *DB) AllIDs(ctx context.Context, limit int) ([]int64, error) {
 	if limit <= 0 || limit > 1000 {
 		limit = 500

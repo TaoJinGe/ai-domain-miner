@@ -10,7 +10,6 @@ const props = defineProps<{
   state: Snapshot | null;
   busy: boolean;
   pageIds: number[];
-  pageScoreIds: number[];
   qualityScore: number;
   query: TableQuery;
 }>();
@@ -19,6 +18,7 @@ const emit = defineEmits<{
   qualityChange: [value: number];
 }>();
 const working = ref(false);
+const batchLoop = ref(false);
 
 function errorText(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -26,20 +26,42 @@ function errorText(error: unknown): string {
   return "操作失败，请稍后重试";
 }
 
-async function scorePage() {
-  if (working.value) return;
-  const ids = props.pageScoreIds;
-  if (ids.length === 0) {
-    emit("toast", "当前页没有需要打分的域名", "warning");
-    return;
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function waitForScoring() {
+  for (let i = 0; i < 600; i++) {
+    const state = await Service.GetMinerState();
+    if (state.phase !== "scoring") return;
+    await sleep(1000);
   }
+}
+
+async function scoreCategory() {
+  if (working.value) return;
   working.value = true;
+  batchLoop.value = true;
+  let done = 0;
   try {
-    await Service.RescoreDomains(ids);
-    emit("toast", `已提交本页 ${ids.length} 个域名打分，完成后自动分类`, "success");
+    const ids = (await Service.ScoreCategoryIDs(props.query.tab, props.qualityScore)) ?? [];
+    if (ids.length === 0) {
+      emit("toast", "当前分类没有需要打分的域名", "warning");
+      return;
+    }
+    for (let i = 0; i < ids.length; i += 100) {
+      if (!batchLoop.value) break;
+      const chunk = ids.slice(i, i + 100);
+      await Service.RescoreDomains(chunk);
+      await waitForScoring();
+      done += chunk.length;
+      emit("toast", `当前分类打分进度：${done}/${ids.length}`, "info");
+    }
+    if (batchLoop.value) emit("toast", `当前分类 ${done} 个域名打分完成，已自动分类`, "success");
   } catch (error) {
     emit("toast", errorText(error), "error");
   } finally {
+    batchLoop.value = false;
     working.value = false;
   }
 }
@@ -141,6 +163,7 @@ async function exportPage() {
 }
 
 async function stopScoring() {
+  batchLoop.value = false;
   try {
     if (props.state?.phase === "scoring") {
       await Service.StopScoring();
@@ -154,7 +177,7 @@ async function stopScoring() {
 
 <template>
   <div class="table-toolbar">
-    <button class="btn small" :disabled="busy || working" title="只给当前页需要打分的域名打分，完成后自动分类" @click="scorePage">
+    <button class="btn small" :disabled="busy || working" title="给当前分类的全部域名打分，完成后自动分类并停止" @click="scoreCategory">
       <BaseIcon name="sparkles" :size="13" />域名AI打分
     </button>
     <button class="btn danger small" :disabled="!working && state?.phase !== 'scoring'" @click="stopScoring">

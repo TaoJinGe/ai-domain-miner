@@ -191,6 +191,14 @@ export function SaveSettings(input: $models.SettingsInput): $CancellablePromise<
 }
 
 /**
+ * ScoreCategoryIDs lists every domain in the current category that still needs
+ * scoring, so the UI can walk the whole category in batches instead of one page.
+ */
+export function ScoreCategoryIDs(tab: string, quality: number): $CancellablePromise<number[] | null> {
+    return $Call.ByID(1140456935, tab, quality);
+}
+
+/**
  * SetQualityScore persists the score threshold used to decide which domains
  * are worth a paid registration lookup. It is shared by the table filters and
  * the mining loop.

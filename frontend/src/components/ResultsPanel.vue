@@ -24,9 +24,6 @@ const tabCounts = ref<any>(null);
 const selectedMap = ref(new Map<number, Domain>());
 const selectedIds = computed(() => Array.from(selectedMap.value.keys()));
 const selectedItems = computed(() => Array.from(selectedMap.value.values()));
-const pageScoreIds = computed(() => items.value
-  .filter((d) => query.value.tab === "low" || d.score == null || d.score <= 0)
-  .map((d) => d.id));
 const query = ref<TableQuery>({
   tab: "unscored",
   search: "",
@@ -264,7 +261,7 @@ function errorText(error: unknown): string {
       @change="selectTab"
       @export="exportRows([])"
     />
-    <TableToolbar :state="state" :busy="actionBusy" :page-ids="items.map((d) => d.id)" :page-score-ids="pageScoreIds" :quality-score="query.qualityScore" :query="query" @quality-change="query.qualityScore = $event; query.page = 1" @toast="(message, kind) => emit('toast', message, kind)" />
+    <TableToolbar :state="state" :busy="actionBusy" :page-ids="items.map((d) => d.id)" :quality-score="query.qualityScore" :query="query" @quality-change="query.qualityScore = $event; query.page = 1" @toast="(message, kind) => emit('toast', message, kind)" />
     <FilterBar :query="query" @update="updateQuery" @reset="resetFilters" />
     <BatchBar
       v-if="selectedIds.length > 0"

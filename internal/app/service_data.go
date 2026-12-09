@@ -57,6 +57,15 @@ func (s *Service) RescoreAllAvailable() (int, error) {
 	return len(ids), nil
 }
 
+// ScoreCategoryIDs lists every domain in the current category that still needs
+// scoring, so the UI can walk the whole category in batches instead of one page.
+func (s *Service) ScoreCategoryIDs(tab string, quality float64) ([]int64, error) {
+	if quality <= 0 {
+		quality = 8
+	}
+	return s.controller.DB.IDsForScoreCategory(context.Background(), tab, quality, 5000)
+}
+
 func (s *Service) StopScoring() error {
 	if !s.controller.Engine.CancelScoring() {
 		return errors.New("当前没有正在进行的批量打分")
