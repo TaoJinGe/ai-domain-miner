@@ -115,16 +115,17 @@ func (e *Engine) scoreChunk(ctx context.Context, providers *Providers, items []s
 		AllowDigits: settings.AllowDigits, AllowHyphen: settings.AllowHyphens,
 	}
 	for i := range scores {
+		// Hard rules are a deterministic guard rail, not a scoring formula:
+		// they flag the domain and are recorded, but the model's own 0-10
+		// score is kept untouched.
 		if hard := quality.Validate(scores[i].Domain, rules); !hard.Qualified {
-			// Keep a real score even when a hard rule fails; zero means
-			// "not scored yet" and must never be stored here.
 			scores[i].Qualified = false
-			if scores[i].Score <= 0 || scores[i].Score > quality.EliminatedCap {
-				scores[i].Score = quality.EliminatedCap
+			note := "硬性要求不合格: " + hard.Reason
+			if scores[i].Weaknesses == "" {
+				scores[i].Weaknesses = note
+			} else {
+				scores[i].Weaknesses = note + "；" + scores[i].Weaknesses
 			}
-			scores[i].InitialScore = scores[i].Score
-			scores[i].Weaknesses = "硬性要求不合格: " + hard.Reason
-			scores[i].Recommendation = "淘汰"
 		}
 	}
 	if ctx.Err() != nil {
@@ -133,9 +134,16 @@ func (e *Engine) scoreChunk(ctx context.Context, providers *Providers, items []s
 	}
 	final := make(map[string]ai.ScoreItem, len(scores))
 	for _, s := range scores {
-		if item, ok := byDomain[s.Domain]; ok && item.Score == nil {
-			final[s.Domain] = s
+		item, ok := byDomain[s.Domain]
+		if !ok || item.Score != nil {
+			continue
 		}
+		// Only persist a score the model really produced. A missing or
+		// unparseable answer stays queued so the next round can retry it.
+		if !s.Scored {
+			continue
+		}
+		final[s.Domain] = s
 	}
 	for domain := range byDomain {
 		if _, ok := final[domain]; !ok {

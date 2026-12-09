@@ -114,18 +114,11 @@ func parseScores(content string) ([]ScoreItem, error) {
 		if weighted <= 0 {
 			weighted = numberFieldDefault(m, 0, "score", "rating", "value")
 		}
-		// A disqualified domain still keeps a real, low score. Zero is reserved
-		// for "not scored yet" and must never be written here.
-		if !item.Qualified {
-			capScore = quality.EliminatedCap
-			if weighted > capScore {
-				weighted = capScore
-			}
-		}
+		// The score is the model's own 0-10 judgement; Go only applies the
+		// documented weights and defect caps. It is never replaced by a fixed
+		// constant, so a disqualified domain keeps whatever the model gave it.
 		item.Score = quality.Final(weighted, capScore)
-		if item.Score <= 0 {
-			item.Score = quality.EliminatedCap
-		}
+		item.Scored = item.Score > 0 || !item.Dimensions.empty()
 		if item.Recommendation == "" {
 			item.Recommendation = quality.Recommendation(item.Qualified, item.Score)
 		}

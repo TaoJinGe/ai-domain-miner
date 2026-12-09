@@ -42,7 +42,10 @@ func (f *fakeAI) Score(_ context.Context, req ai.ScoreRequest) ([]ai.ScoreItem, 
 	items := make([]ai.ScoreItem, 0, len(req.Items))
 	for _, item := range req.Items {
 		items = append(items, ai.ScoreItem{
-			Domain: item.Domain, Score: 9.2, Meaning: "测试", Reason: "契合", Weakness: "无",
+			Domain: item.Domain, Score: 9.2, Scored: true,
+			Dimensions: ai.DimensionScores{BusinessFit: 9.2, UserClarity: 9.2, Memorability: 9.2,
+				Language: 9.2, Brevity: 9.2, BrandPotential: 9.2},
+			Meaning: "测试", Reason: "契合", Weakness: "无",
 		})
 	}
 	return items, ai.Usage{PromptTokens: 30, CompletionTokens: 10}, nil

@@ -158,11 +158,6 @@ func Final(weighted, capScore float64) float64 {
 	return math.Round(value*10) / 10
 }
 
-// EliminatedCap is the ceiling applied to a domain that fails a hard rule.
-// It is deliberately low but never zero: every domain must keep a real score
-// so the table never shows an empty "0.0" row.
-const EliminatedCap = 3.5
-
 func Level(score float64) string {
 	switch {
 	case score >= 9.5:

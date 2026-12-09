@@ -40,8 +40,15 @@ func TestParseScoresClamp(t *testing.T) {
 	if len(items) != 3 {
 		t.Fatalf("unexpected items: %#v", items)
 	}
-	if items[0].Score != 10 || items[1].Score != 3.5 || items[2].Score != 8.4 {
-		t.Fatalf("scores not clamped, zero must become a real score: %#v", items)
+	if items[0].Score != 10 || items[1].Score != 0 || items[2].Score != 8.4 {
+		t.Fatalf("scores not clamped: %#v", items)
+	}
+	// A negative/absent answer is not a real score; it must stay queued.
+	if items[1].Scored {
+		t.Fatalf("negative score must not be persisted: %#v", items[1])
+	}
+	if !items[0].Scored || !items[2].Scored {
+		t.Fatalf("parsed scores must be marked scorable: %#v", items)
 	}
 	if items[2].ReviewScore != 8.4 {
 		t.Fatalf("review score should equal the parsed score: %#v", items[2])
@@ -133,9 +140,12 @@ func TestParseDisqualifiedScore(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Disqualified domains keep a real low score instead of zero.
-	if len(items) != 1 || items[0].Qualified || items[0].Score <= 0 || items[0].Score > 3.5 {
+	// A disqualified domain keeps the model's own, unmodified score.
+	if len(items) != 1 || items[0].Qualified || items[0].Score <= 0 {
 		t.Fatalf("unexpected disqualified item: %#v", items)
+	}
+	if items[0].Score > 9.1 {
+		t.Fatalf("score must not be boosted: %#v", items[0])
 	}
 	if items[0].Recommendation != "淘汰" {
 		t.Fatalf("disqualified recommendation: %#v", items[0])

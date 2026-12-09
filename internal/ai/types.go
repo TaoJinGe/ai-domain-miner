@@ -29,6 +29,7 @@ type ScoreItem struct {
 	Domain          string          `json:"domain"`
 	Qualified       bool            `json:"qualified"`
 	Score           float64         `json:"score"`
+	Scored          bool            `json:"scored"`
 	InitialScore    float64         `json:"initialScore"`
 	ReviewScore     float64         `json:"reviewScore"`
 	ReviewPassed    bool            `json:"reviewPassed"`

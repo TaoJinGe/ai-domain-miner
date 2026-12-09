@@ -18,7 +18,7 @@ Local build:
 
 ```powershell
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" `
-  /DMyAppVersion=1.0.43 `
+  /DMyAppVersion=1.0.44 `
   /DMyArch=x64compatible `
   /DMyArchShort=amd64 `
   setup.iss
