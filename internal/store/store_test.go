@@ -161,6 +161,33 @@ func TestFiltersAndQueues(t *testing.T) {
 	}
 }
 
+func TestRequeueScoresAllowsRegisteredDomains(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	ids := seedDomains(t, db)
+	if err := db.MarkCheckResults(ctx, []CheckUpdate{
+		{ID: ids[0], Result: CheckResult{Status: StatusRegistered, Message: "in use"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.MarkScored(ctx, ids[0], ScoreResult{Score: 0, Meaning: "错分"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.RequeueScores(ctx, []int64{ids[0]}); err != nil {
+		t.Fatal(err)
+	}
+	pending, err := db.PendingForScore(ctx, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range pending {
+		if item.ID == ids[0] {
+			return
+		}
+	}
+	t.Fatalf("registered zero-score domain must be requeued, got %+v", pending)
+}
+
 func TestSaveState(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()

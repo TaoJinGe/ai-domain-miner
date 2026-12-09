@@ -174,12 +174,11 @@ func (d *DB) RequeueScores(ctx context.Context, ids []int64) error {
 	for _, id := range ids {
 		if _, err := tx.ExecContext(ctx, `UPDATE domains SET score=NULL, second_score=NULL, meaning='',
 			reason='', weakness='', scored_at=NULL, score_stale=0
-			WHERE id=? AND status IN ('pending','failed','unknown','available','premium')`, id); err != nil {
+			WHERE id=?`, id); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO queue(domain_id, action, created_at)
-			SELECT id, 'score', ? FROM domains
-			WHERE id=? AND status IN ('pending','failed','unknown','available','premium')`, now, id); err != nil {
+			SELECT id, 'score', ? FROM domains WHERE id=?`, now, id); err != nil {
 			return err
 		}
 	}
@@ -240,8 +239,7 @@ func (d *DB) RebuildQueues(ctx context.Context) error {
 		return err
 	}
 	_, err := d.sql.ExecContext(ctx, `INSERT OR IGNORE INTO queue(domain_id, action, created_at)
-		SELECT id, 'score', ? FROM domains
-		WHERE score IS NULL AND status IN ('pending','failed','unknown')`, now)
+		SELECT id, 'score', ? FROM domains WHERE score IS NULL`, now)
 	return err
 }
 
