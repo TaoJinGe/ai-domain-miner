@@ -98,6 +98,32 @@ func TestParseLegacyScoreFallback(t *testing.T) {
 	}
 }
 
+func TestParseDimensionAliasesAndScores(t *testing.T) {
+	content := `{"scores":[{"domain":"alias2.com","business_fit_score":9,"user_clarity_score":9,
+		"memorability_score":9,"language_score":9,"brevity_score":9,"brand_potential_score":9}]}`
+	items, err := parseScores(content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || items[0].Score < 8.5 {
+		t.Fatalf("alias *_score keys must parse, got %#v", items)
+	}
+}
+
+func TestParseDimensionObjectArray(t *testing.T) {
+	content := `{"scores":[{"domain":"objarr.com","dimensions":[
+		{"name":"businessFit","score":8},{"name":"userClarity","score":8},
+		{"name":"memorability","score":8},{"name":"language","score":8},
+		{"name":"brevity","score":8},{"name":"brandPotential","score":8}]}]}`
+	items, err := parseScores(content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || items[0].Score < 7.5 {
+		t.Fatalf("dimension object array must parse, got %#v", items)
+	}
+}
+
 func TestParseDisqualifiedScore(t *testing.T) {
 	items, err := parseScores(`{"scores":[{"domain":"bad.com","qualified":false,"dimension_scores":{"businessFit":9}}]}`)
 	if err != nil {
