@@ -1,6 +1,6 @@
 ; AI Domain Miner — modern Inno Setup installer.
 ; Build with:
-;   ISCC.exe /DMyAppVersion=1.0.47 /DMyArch=x64compatible /DMyArchShort=amd64 setup.iss
+;   ISCC.exe /DMyAppVersion=1.0.48 /DMyArch=x64compatible /DMyArchShort=amd64 setup.iss
 #define MyAppName "AI 域名挖掘器"
 #define MyAppPublisher "AI Domain Miner"
 #define MyAppURL "https://github.com/TaoJinGe/ai-domain-miner"
@@ -8,7 +8,7 @@
 #define MyAppId "{{6F4D9E2A-3B7C-4D1E-9A8B-2C5E7F1D4A6B}"
 
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.47"
+  #define MyAppVersion "1.0.48"
 #endif
 
 #ifndef MyArch

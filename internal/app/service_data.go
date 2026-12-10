@@ -82,15 +82,17 @@ func (s *Service) CopyCategoryDomains(query store.DomainQuery) (int, error) {
 	return len(names), nil
 }
 
-// StartScanningCategory re-queues every domain in the current category and
-// runs the lookup loop until the queue is empty, then stops automatically.
+// StartScanningCategory re-queues the still-unchecked domains of the current
+// category and runs the lookup loop until the queue is empty, then stops.
+// Domains that already produced a result keep it, so an interrupted run simply
+// continues with the remaining ones next time.
 func (s *Service) StartScanningCategory(query store.DomainQuery) (int, error) {
-	ids, err := s.controller.DB.IDsForCategory(context.Background(), query, 1_000_000)
+	ids, err := s.controller.DB.IDsNeedingCheck(context.Background(), query, 1_000_000)
 	if err != nil {
 		return 0, err
 	}
 	if len(ids) == 0 {
-		return 0, errors.New("当前分类没有可检测的域名")
+		return 0, errors.New("当前分类的域名都已检测完成")
 	}
 	if err := s.controller.DB.RequeueChecks(context.Background(), ids); err != nil {
 		return 0, err

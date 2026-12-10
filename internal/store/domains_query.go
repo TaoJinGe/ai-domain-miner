@@ -100,6 +100,27 @@ func (d *DB) IDsForCategory(ctx context.Context, q DomainQuery, limit int) ([]in
 	return scanIDs(rows)
 }
 
+// IDsNeedingCheck returns the ids in the current category that have not been
+// checked yet. Domains that already produced a result are skipped, so a
+// restarted detection only continues the remaining work.
+func (d *DB) IDsNeedingCheck(ctx context.Context, q DomainQuery, limit int) ([]int64, error) {
+	q.Tab = validTab(q.Tab)
+	if limit <= 0 || limit > 1_000_000 {
+		limit = 1_000_000
+	}
+	q.Page = 1
+	q.PageSize = limit
+	where, args := buildWhere(q)
+	where += " AND status IN ('pending','failed','unknown')"
+	query := "SELECT id FROM domains" + where + " ORDER BY " + buildOrder(q) + " LIMIT ?"
+	rows, err := d.sql.QueryContext(ctx, query, append(args, limit)...)
+	if err != nil {
+		return nil, fmt.Errorf("读取待检测域名失败: %w", err)
+	}
+	defer rows.Close()
+	return scanIDs(rows)
+}
+
 func (d *DB) ByIDs(ctx context.Context, ids []int64) ([]Domain, error) {
 	if len(ids) == 0 {
 		return nil, nil

@@ -207,6 +207,29 @@ func TestListNamesReturnsOnlyDomains(t *testing.T) {
 	}
 }
 
+func TestIDsNeedingCheckSkipsCheckedDomains(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	ids := seedDomains(t, db)
+	if err := db.MarkCheckResults(ctx, []CheckUpdate{
+		{ID: ids[0], Result: CheckResult{Status: StatusAvailable, Registrable: true}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	pending, err := db.IDsNeedingCheck(ctx, DomainQuery{Tab: TabUnscored, Page: 1, PageSize: 10}, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range pending {
+		if id == ids[0] {
+			t.Fatalf("already checked domain must not be requeued: %v", pending)
+		}
+	}
+	if len(pending) != 2 {
+		t.Fatalf("expected the two unchecked domains, got %v", pending)
+	}
+}
+
 func TestSaveState(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()
