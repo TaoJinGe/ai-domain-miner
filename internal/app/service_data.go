@@ -182,7 +182,7 @@ func (s *Service) ImportDomains() (ImportResult, error) {
 	}
 	path, err := app.Dialog.OpenFile().
 		SetTitle("导入历史域名").
-		AddFilter("域名文件", "*.txt;*.csv").
+		AddFilter("域名文件", "*.txt;*.csv;*.xlsx").
 		PromptForSingleSelection()
 	if err != nil {
 		return ImportResult{}, err

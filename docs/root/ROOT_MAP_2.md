@@ -87,7 +87,7 @@
 | `/build/config.yml` | Wails 产品信息、版本、开发服务器配置 | 构建/安装包 |
 | `/build/Taskfile.yml` | 通用构建、依赖安装、绑定生成、图标生成 | 构建流程 |
 | `/build/windows/Taskfile.yml` | Windows 原生构建、syso、NSIS/MSIX | Windows 构建 |
-| `/build/windows/info.json` | EXE 版本资源（当前 1.0.45） | 文件属性 |
+| `/build/windows/info.json` | EXE 版本资源（当前 1.0.46） | 文件属性 |
 | `/build/windows/wails.exe.manifest` | Windows 清单、DPI、普通权限 | Windows 启动 |
 | `/build/windows/icon.ico` | EXE/安装包图标（由 Logo 生成） | 图标 |
 | `/build/windows/nsis/` | NSIS 安装包脚本（Wails 备用） | 安装包 |

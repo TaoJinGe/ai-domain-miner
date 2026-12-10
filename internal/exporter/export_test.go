@@ -40,6 +40,24 @@ func TestExportCSVAndRead(t *testing.T) {
 	}
 }
 
+func TestImportXLSXRoundTrip(t *testing.T) {
+	rows := []store.Domain{
+		{ID: 1, Domain: "alpha.com", Prefix: "alpha", LabelLen: 5, Status: store.StatusAvailable, GeneratedAt: "2026-01-01T00:00:00Z"},
+		{ID: 2, Domain: "beta.com", Prefix: "beta", LabelLen: 4, Status: store.StatusRegistered, GeneratedAt: "2026-01-01T00:00:00Z"},
+	}
+	path := filepath.Join(t.TempDir(), "domains.xlsx")
+	if err := Write(path, rows, false); err != nil {
+		t.Fatal(err)
+	}
+	names, err := ReadCandidates(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(names) != 2 || names[0] != "alpha.com" || names[1] != "beta.com" {
+		t.Fatalf("xlsx import should only read the domain column: %#v", names)
+	}
+}
+
 func TestImportTXT(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "input.txt")
 	if err := os.WriteFile(path, []byte("# comment\nAlpha.com\nbeta.com, Alpha.com\n"), 0o600); err != nil {

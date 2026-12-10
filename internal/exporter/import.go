@@ -28,9 +28,12 @@ func ReadCandidates(path string) ([]string, error) {
 		return nil, fmt.Errorf("导入文件超过 64MB 限制")
 	}
 	var raw []string
-	if strings.EqualFold(filepath.Ext(path), ".csv") {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".csv":
 		raw, err = readCSV(f)
-	} else {
+	case ".xlsx":
+		raw, err = readXLSX(path)
+	default:
 		raw, err = readTXT(f)
 	}
 	if err != nil {

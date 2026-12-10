@@ -200,7 +200,7 @@ function errorText(error: unknown): string {
       <div class="data-row">
         <div>
           <div class="data-title">导入历史域名</div>
-          <div class="data-desc">支持 TXT / CSV。导入后自动进入待查询队列，历史去重。</div>
+          <div class="data-desc">支持 TXT / CSV / Excel（.xlsx）。只读取每行第一个非空单元格，导入后自动进入待查询队列并去重。</div>
         </div>
         <div class="data-actions">
           <button class="btn small" :disabled="busy" @click="importDomains"><BaseIcon name="upload" :size="13" />导入</button>

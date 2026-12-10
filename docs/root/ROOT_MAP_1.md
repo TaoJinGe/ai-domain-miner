@@ -128,6 +128,8 @@
 | `/internal/domain/validate.go` | 域名清洗、IDN→Punycode、长度/字符/后缀校验 | 格式强校验 |
 | `/internal/domain/validate_test.go` | 域名规则测试 | 测试 |
 | `/internal/exporter/export.go` | TXT/CSV 导出、CSV 注入防护 | 导出（FLOW_ID：DATA_EXPORT_001） |
-| `/internal/exporter/import.go` | TXT/CSV 读取与去重 | 导入（FLOW_ID：DATA_IMPORT_001） |
+| `/internal/exporter/xlsx.go` | 原生 OOXML `.xlsx` 写出（无第三方依赖） | 导出（FLOW_ID：DATA_EXPORT_001） |
+| `/internal/exporter/xlsx_read.go` | `.xlsx` 读取：共享字符串、首个工作表、首个非空单元格 | 导入（FLOW_ID：DATA_IMPORT_001） |
+| `/internal/exporter/import.go` | TXT/CSV/XLSX 读取与去重 | 导入（FLOW_ID：DATA_IMPORT_001） |
 | `/internal/exporter/export_test.go` | 导入导出测试 | 测试 |
 | `/internal/assets/assets.go` | 嵌入应用/托盘图标 PNG | 图标 |
