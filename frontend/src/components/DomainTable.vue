@@ -22,6 +22,7 @@ const emit = defineEmits<{
   open: [domain: string];
   requery: [id: number];
   rescore: [id: number];
+  copyColumn: [];
 }>();
 
 const allSelected = computed(
@@ -88,6 +89,15 @@ function scoreLevel(score: number): string {
               <span v-if="col.key && sortBy === col.key" class="sort-ind">
                 {{ sortDesc ? "↓" : "↑" }}
               </span>
+              <button
+                v-if="col.cls === 'col-domain'"
+                class="col-copy"
+                type="button"
+                title="复制当前分类的全部域名，每行一个，不含其它列"
+                @click.stop="emit('copyColumn')"
+              >
+                <BaseIcon name="copy" :size="11" />
+              </button>
             </template>
           </th>
         </tr>

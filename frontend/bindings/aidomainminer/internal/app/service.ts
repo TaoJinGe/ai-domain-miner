@@ -42,6 +42,14 @@ export function CloseWindow(): $CancellablePromise<void> {
     return $Call.ByID(2506587321);
 }
 
+/**
+ * CopyCategoryDomains copies every domain in the current category and filters
+ * as a single newline-separated column. Nothing else is added.
+ */
+export function CopyCategoryDomains(query: store$0.DomainQuery): $CancellablePromise<number> {
+    return $Call.ByID(2632110719, query);
+}
+
 export function CopyText(text: string): $CancellablePromise<void> {
     return $Call.ByID(1111032721, text);
 }

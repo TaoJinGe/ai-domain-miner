@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -186,6 +187,24 @@ func TestRequeueScoresAllowsRegisteredDomains(t *testing.T) {
 		}
 	}
 	t.Fatalf("registered zero-score domain must be requeued, got %+v", pending)
+}
+
+func TestListNamesReturnsOnlyDomains(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	seedDomains(t, db)
+	names, err := db.ListNames(ctx, DomainQuery{Tab: TabUnscored, Page: 1, PageSize: 10}, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(names) != 3 {
+		t.Fatalf("expected three names, got %v", names)
+	}
+	for _, name := range names {
+		if !strings.HasSuffix(name, ".com") || strings.ContainsAny(name, " \t") {
+			t.Fatalf("unexpected name: %q", name)
+		}
+	}
 }
 
 func TestSaveState(t *testing.T) {

@@ -57,6 +57,32 @@ func (d *DB) ListForExport(ctx context.Context, q DomainQuery, limit int) ([]Dom
 	return scanDomains(rows)
 }
 
+// ListNames returns only the domain strings of a query, across every page.
+// Used by the column header copy action so the clipboard stays a clean list.
+func (d *DB) ListNames(ctx context.Context, q DomainQuery, limit int) ([]string, error) {
+	q.Tab = validTab(q.Tab)
+	if limit <= 0 || limit > 1_000_000 {
+		limit = 1_000_000
+	}
+	where, args := buildWhere(q)
+	order := buildOrder(q)
+	query := "SELECT domain FROM domains" + where + " ORDER BY " + order + " LIMIT ?"
+	rows, err := d.sql.QueryContext(ctx, query, append(args, limit)...)
+	if err != nil {
+		return nil, fmt.Errorf("读取域名列表失败: %w", err)
+	}
+	defer rows.Close()
+	names := make([]string, 0, 256)
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		names = append(names, name)
+	}
+	return names, rows.Err()
+}
+
 func (d *DB) ByIDs(ctx context.Context, ids []int64) ([]Domain, error) {
 	if len(ids) == 0 {
 		return nil, nil

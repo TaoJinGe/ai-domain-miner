@@ -140,6 +140,26 @@
   color: var(--accent);
 }
 
+/* Copy the whole domain column of the current category. */
+.col-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  vertical-align: middle;
+}
+.col-copy:hover {
+  background: var(--surface-2, rgba(127, 127, 127, 0.12));
+  color: var(--accent);
+}
+
 .score-cell {
   display: flex;
   align-items: center;

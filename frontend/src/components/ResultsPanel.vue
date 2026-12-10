@@ -8,6 +8,7 @@ import FilterBar from "./FilterBar.vue";
 import PaginationBar from "./PaginationBar.vue";
 import ResultsTabs from "./ResultsTabs.vue";
 import TableToolbar from "./TableToolbar.vue";
+import { useDomainClipboard } from "../composables/useDomainClipboard";
 const props = defineProps<{
   stats: Stats | null;
   state: Snapshot | null;
@@ -24,6 +25,11 @@ const tabCounts = ref<any>(null);
 const selectedMap = ref(new Map<number, Domain>());
 const selectedIds = computed(() => Array.from(selectedMap.value.keys()));
 const selectedItems = computed(() => Array.from(selectedMap.value.values()));
+const { copyText, copyCategoryColumn, copySelected } = useDomainClipboard(
+  () => selectedItems.value,
+  toDomainQuery,
+  (message, kind) => emit("toast", message, kind),
+);
 const query = ref<TableQuery>({
   tab: "unscored",
   search: "",
@@ -176,21 +182,6 @@ function clearSelection() {
   selectedMap.value = new Map();
 }
 
-async function copyText(text: string, label: string) {
-  try {
-    await Service.CopyText(text);
-    emit("toast", `${label}已复制`, "success");
-  } catch (error) {
-    emit("toast", errorText(error), "error");
-  }
-}
-
-function copySelected(full: boolean) {
-  const values = selectedItems.value.map((item) => (full ? item.domain : item.prefix));
-  if (values.length === 0) return;
-  copyText(values.join("\n"), `${values.length} 个${full ? "域名" : "前缀"}`);
-}
-
 async function exportRows(ids: number[]) {
   actionBusy.value = true;
   try {
@@ -284,6 +275,7 @@ function errorText(error: unknown): string {
       @toggle-all="toggleAll"
       @sort="sortBy"
       @copy="(domains: Domain[]) => copyText(domains.map((d) => d.domain).join('\n'), '域名')"
+      @copy-column="copyCategoryColumn"
       @open="openRegistration"
     />
     <PaginationBar

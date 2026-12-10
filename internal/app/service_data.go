@@ -66,6 +66,22 @@ func (s *Service) ScoreCategoryIDs(tab string, quality float64) ([]int64, error)
 	return s.controller.DB.IDsForScoreCategory(context.Background(), tab, quality, 5000)
 }
 
+// CopyCategoryDomains copies every domain in the current category and filters
+// as a single newline-separated column. Nothing else is added.
+func (s *Service) CopyCategoryDomains(query store.DomainQuery) (int, error) {
+	names, err := s.controller.DB.ListNames(context.Background(), query, 1_000_000)
+	if err != nil {
+		return 0, err
+	}
+	if len(names) == 0 {
+		return 0, errors.New("当前分类没有可复制的域名")
+	}
+	if err := s.CopyText(strings.Join(names, "\n")); err != nil {
+		return 0, err
+	}
+	return len(names), nil
+}
+
 func (s *Service) StopScoring() error {
 	if !s.controller.Engine.CancelScoring() {
 		return errors.New("当前没有正在进行的批量打分")
