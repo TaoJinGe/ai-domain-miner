@@ -61,3 +61,35 @@ func (e *Engine) startScanMode(minScore float64) error {
 	go e.loop(ctx, runID)
 	return nil
 }
+
+// StartScanningCategory scans every queued domain and then stops by itself,
+// which is what the "domain registration check" button needs.
+func (e *Engine) StartScanningCategory() error {
+	if err := e.startScanMode(0); err != nil {
+		return err
+	}
+	e.mu.Lock()
+	e.scanAutoStop = true
+	e.lastMsg = "正在检测当前分类全部域名"
+	e.mu.Unlock()
+	return nil
+}
+
+// scanQueuePending reports whether any domain still waits for a lookup.
+func (e *Engine) scanQueuePending(ctx context.Context) bool {
+	items, err := e.db.PendingForScanAbove(ctx, 1, e.currentScanMinScore())
+	return err == nil && len(items) > 0
+}
+
+// StopScanOnly ends a category scan after its queue is drained.
+func (e *Engine) StopScanOnly() {
+	e.mu.Lock()
+	e.scanAutoStop = false
+	e.mu.Unlock()
+	e.Stop()
+	e.mu.Lock()
+	e.lastMsg = "当前分类检测完成，任务已自动停止"
+	e.saveLocked()
+	e.mu.Unlock()
+	e.publish()
+}

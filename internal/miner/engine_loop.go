@@ -63,6 +63,12 @@ func (e *Engine) loop(ctx context.Context, runID uint64) {
 				}
 			} else {
 				e.resetErrorStreak()
+				// A category scan stops once its queue is drained; the mining
+				// loop keeps waiting for the next round instead.
+				if e.scanAutoStop && !e.scanQueuePending(ctx) {
+					e.StopScanOnly()
+					return
+				}
 			}
 			if !sleepContext(ctx, 2*time.Second) {
 				return

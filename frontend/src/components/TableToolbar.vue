@@ -78,19 +78,6 @@ async function requeryAll() {
   }
 }
 
-async function startScanAbove() {
-  working.value = true;
-  try {
-    const value = Math.max(0, Math.min(10, Number(props.qualityScore) || 0));
-    await Service.StartScanningAbove(value);
-    emit("toast", `开始检测分数 ≥ ${value.toFixed(1)} 的待测域名`, "success");
-  } catch (error) {
-    emit("toast", errorText(error), "error");
-  } finally {
-    working.value = false;
-  }
-}
-
 function adjustQuality(delta: number) {
   setQuality(props.qualityScore + delta);
 }
@@ -104,14 +91,14 @@ function setQuality(value: number) {
 }
 
 async function detectPage() {
-  if (props.pageIds.length === 0) {
-    emit("toast", "当前页没有可检测的域名", "warning");
-    return;
-  }
   working.value = true;
   try {
-    await Service.RequeryDomains(props.pageIds);
-    emit("toast", `已提交当前页 ${props.pageIds.length} 个域名检测`, "success");
+    const count = await Service.StartScanningCategory({
+      ...props.query,
+      minLen: props.query.minLen ?? 0,
+      maxLen: props.query.maxLen ?? 0,
+    });
+    emit("toast", `已开始检测当前分类全部 ${count} 个域名，完成后自动停止`, "success");
   } catch (error) {
     emit("toast", errorText(error), "error");
   } finally {
@@ -183,7 +170,7 @@ async function stopScoring() {
     <button class="btn danger small" :disabled="!working && state?.phase !== 'scoring'" @click="stopScoring">
       <BaseIcon name="stop" :size="11" />停止打分
     </button>
-    <button class="btn small" :disabled="busy || working || pageIds.length === 0" title="只检测当前页域名" @click="detectPage">
+    <button class="btn small" :disabled="busy || working" title="检测当前分类的全部域名，完成后自动停止" @click="detectPage">
       <BaseIcon name="play" :size="12" />域名注册检测
     </button>
     <button class="btn small" :disabled="busy || working" @click="requeryAll">
@@ -202,9 +189,6 @@ async function stopScoring() {
       />
       <button class="step-btn" title="提高 0.5 分" @click="adjustQuality(0.5)">＋</button>
     </span>
-    <button class="btn small" :disabled="busy || working" @click="startScanAbove">
-      <BaseIcon name="play" :size="12" />按分数检测
-    </button>
     <button class="btn small" :disabled="busy || working" @click="exportAll">
       <BaseIcon name="download" :size="13" />导出全部
     </button>

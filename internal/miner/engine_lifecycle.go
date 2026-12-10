@@ -218,6 +218,7 @@ func (e *Engine) Stop() {
 	if e.cancel != nil {
 		e.cancel()
 	}
+	e.scanAutoStop = false
 	e.status = StatusStopped
 	e.phase = PhaseWaiting
 	e.clearReasoningLocked()

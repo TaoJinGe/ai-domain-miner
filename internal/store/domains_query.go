@@ -83,6 +83,23 @@ func (d *DB) ListNames(ctx context.Context, q DomainQuery, limit int) ([]string,
 	return names, rows.Err()
 }
 
+// IDsForCategory returns every id matching the current category and filters,
+// so a whole category can be re-checked without walking pages.
+func (d *DB) IDsForCategory(ctx context.Context, q DomainQuery, limit int) ([]int64, error) {
+	q.Tab = validTab(q.Tab)
+	if limit <= 0 || limit > 1_000_000 {
+		limit = 1_000_000
+	}
+	where, args := buildWhere(q)
+	query := "SELECT id FROM domains" + where + " ORDER BY " + buildOrder(q) + " LIMIT ?"
+	rows, err := d.sql.QueryContext(ctx, query, append(args, limit)...)
+	if err != nil {
+		return nil, fmt.Errorf("读取分类域名失败: %w", err)
+	}
+	defer rows.Close()
+	return scanIDs(rows)
+}
+
 func (d *DB) ByIDs(ctx context.Context, ids []int64) ([]Domain, error) {
 	if len(ids) == 0 {
 		return nil, nil

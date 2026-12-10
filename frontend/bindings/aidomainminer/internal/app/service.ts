@@ -235,6 +235,14 @@ export function StartScanningAbove(minScore: number): $CancellablePromise<void> 
     return $Call.ByID(3941445035, minScore);
 }
 
+/**
+ * StartScanningCategory re-queues every domain in the current category and
+ * runs the lookup loop until the queue is empty, then stops automatically.
+ */
+export function StartScanningCategory(query: store$0.DomainQuery): $CancellablePromise<number> {
+    return $Call.ByID(4198612002, query);
+}
+
 export function StopMining(): $CancellablePromise<void> {
     return $Call.ByID(3620818163);
 }
