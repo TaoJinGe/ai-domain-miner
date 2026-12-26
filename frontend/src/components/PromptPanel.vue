@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import BaseIcon from "./BaseIcon.vue";
+import SuffixPicker from "./SuffixPicker.vue";
 import type { Snapshot } from "../api";
 
 const props = defineProps<{
   modelValue: string;
+  suffixes: string[];
   state: Snapshot | null;
   autosave: "idle" | "saving" | "saved" | "error";
 }>();
 const emit = defineEmits<{
   "update:modelValue": [value: string];
+  "update:suffixes": [value: string[]];
   start: [];
   "start-generating": [];
   "start-scanning": [];
@@ -68,6 +71,10 @@ const autosaveText = computed(() => {
     <div class="prompt-main">
       <div class="prompt-head">
         <span class="label">挖掘要求</span>
+        <SuffixPicker
+          :model-value="props.suffixes"
+          @update:model-value="emit('update:suffixes', $event)"
+        />
         <span class="autosave" :class="autosave">{{ autosaveText }}</span>
         <span class="prompt-status">
           <span

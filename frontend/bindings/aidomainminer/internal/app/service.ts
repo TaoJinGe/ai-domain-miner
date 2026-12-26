@@ -215,6 +215,15 @@ export function SetQualityScore(value: number): $CancellablePromise<number> {
     return $Call.ByID(1063827880, value);
 }
 
+/**
+ * SetSuffixes replaces the allowed domain suffixes from the home-page picker.
+ * The selection wins over any suffix mentioned in the prompt text: generation
+ * prompts only advertise these suffixes and normalization drops anything else.
+ */
+export function SetSuffixes(suffixes: string[] | null): $CancellablePromise<string[] | null> {
+    return $Call.ByID(976263140, suffixes);
+}
+
 export function ShowMainWindow(): $CancellablePromise<void> {
     return $Call.ByID(1513750031);
 }

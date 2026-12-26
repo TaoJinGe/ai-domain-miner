@@ -153,6 +153,22 @@ function dismissToast(id: number) {
   toasts.value = toasts.value.filter((toast) => toast.id !== id);
 }
 
+const suffixes = computed<string[]>(() => {
+  const list = bootstrap.value?.settings.ai?.suffixes ?? [];
+  return list.length > 0 ? list : [".com"];
+});
+
+async function saveSuffixes(next: string[]) {
+  try {
+    const saved = await Service.SetSuffixes(next);
+    const list = (saved ?? next) as string[];
+    if (bootstrap.value) bootstrap.value.settings.ai.suffixes = list;
+    pushToast(`后续只生成 ${list.join(" ")} 域名`, "success");
+  } catch (error) {
+    pushToast(errorText(error), "error");
+  }
+}
+
 async function startMining() {
   if (!prompt.value.trim()) {
     pushToast("请先输入域名挖掘要求", "warning");
@@ -245,8 +261,10 @@ function errorText(error: unknown): string {
       <main class="main-area">
         <PromptPanel
           v-model="prompt"
+          :suffixes="suffixes"
           :state="state"
           :autosave="autosave"
+          @update:suffixes="saveSuffixes"
           @start="startMining"
           @start-generating="startGenerating"
           @start-scanning="startScanning"

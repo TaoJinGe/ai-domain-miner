@@ -3,7 +3,8 @@
 | 文件 | 职责 | 关联 FLOW_ID / 影响 |
 | --- | --- | --- |
 | `AppTitleBar.vue` | Logo/名称/设置/窗口控制 | WINDOW_MINIMIZE_001、TRAY_CLOSE_HIDE_001 |
-| `PromptPanel.vue` | 提示词输入与四个任务按钮 | MINER_START_001、MINER_PAUSE_001、MINER_RESUME_001、MINER_STOP_001 |
+| `PromptPanel.vue` | 提示词输入、后缀选择入口与四个任务按钮 | MINER_START_001、MINER_PAUSE_001、MINER_RESUME_001、MINER_STOP_001、SUFFIX_PICK_001 |
+| `SuffixPicker.vue` | 首页后缀多选弹层：勾选即只生成这些后缀，优先于提示词 | SUFFIX_PICK_001 |
 | `StatsBar.vue` | 十项统计 | 运行状态展示 |
 | `ResultsPanel.vue` | 结果页状态：标签、分页、刷新、多选、批量动作 | DOMAIN_LIST_001、DOMAIN_BATCH_COPY_001、MINER_MANUAL_REQUERY_001 |
 | `ResultsTabs.vue` | 七类数据标签、导出入口 | DOMAIN_LIST_001、DATA_EXPORT_001 |

@@ -11,6 +11,7 @@
 | `service_update.go` | 更新状态、检查、下载安装、重启、打开公开 Release 页 | UPDATE_CHECK_001、UPDATE_INSTALL_001、UPDATE_MANUAL_DOWNLOAD_001 |
 | `service_links.go` | 固定阿里云 AccessKey / CheckDomain 文档 URL，调用系统浏览器 | SETTINGS_ALIYUN_HELP_001 |
 | `service_data.go` | 域名分页、手动重查/重评、TXT/CSV 导入导出、清空历史 | DOMAIN_LIST_001、DATA_IMPORT_001、DATA_EXPORT_001、MINER_MANUAL_REQUERY_001、MINER_MANUAL_RESCORE_001 |
+| `service_suffix.go` | 首页后缀选择写回设置，运行中任务自动暂停 | SUFFIX_PICK_001 |
 | `service_backup.go` | 完整备份、选择备份、合并/覆盖恢复、恢复前安全备份 | DATA_BACKUP_001、DATA_RESTORE_001 |
 | `service_logs.go` | 导出诊断日志 ZIP：滚动日志、版本、引擎状态与脱敏配置摘要 | SETTINGS_LOG_EXPORT_001 |
 | `dto.go` | 前后端 DTO：设置输入、Bootstrap（含 update 状态）、导出/导入结果 | 绑定契约 |

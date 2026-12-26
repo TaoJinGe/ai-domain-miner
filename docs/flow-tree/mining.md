@@ -134,3 +134,18 @@
 - 关联功能：MINER_LOOP_001、SETTINGS_PROMPT_AUTOSAVE_001
 - 风险等级：中（产生 Token 费用）
 - 验证方式：重评后分数/评价更新；不可注册域名返回错误且不评分
+
+## FLOW_ID：SUFFIX_PICK_001
+
+- 功能名称：首页后缀选择器（勾选即只生成这些后缀）
+- 入口页面：主界面提示词面板头部的「后缀」按钮
+- 触发点：点击后缀按钮展开弹层 → 勾选/取消后缀 → 自动写回设置
+- 前端文件：`frontend/src/components/SuffixPicker.vue`、`frontend/src/components/PromptPanel.vue`、`frontend/src/App.vue`
+- 前端函数或事件：`toggle()` → `emit('update:suffixes')` → `App.saveSuffixes` → `Service.SetSuffixes`
+- API/后端入口：Wails binding `Service.SetSuffixes(suffixes)`
+- 后端核心文件：`internal/app/service_suffix.go`、`internal/config/settings.go`（Normalize/Validate）、`internal/ai/prompts.go`（后缀约束行）
+- 数据影响：settings.ai.suffixes；生成结果 domains.suffix 只可能来自该集合
+- 状态变化：运行中的任务暂停并提示「后缀已更新」；至少保留一个后缀，空选不生效
+- 关联功能：MINER_START_001、SETTINGS_SAVE_001、SETTINGS_PROMPT_AUTOSAVE_001
+- 风险等级：中（错误的空集合会阻断生成，已由 Normalize/Validate 兜底）
+- 验证方式：只勾 .cc 后生成结果全部为 .cc；勾选优先于提示词中写的 .com；重置回到 .com

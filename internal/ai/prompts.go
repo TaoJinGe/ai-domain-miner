@@ -12,7 +12,7 @@ func generationSystemPrompt(custom string) string {
 分析要求：
 1. 判断网站业务定位、目标受众、行业关键词与常用行业缩写。
 2. 参考同行命名规律，但不得抄袭真实品牌。
-3. 严格遵守用户给出的后缀、长度、字符与禁用要求。
+3. 严格遵守系统给出的后缀、长度、字符与禁用要求；需求描述里提到的后缀若与系统后缀冲突，一律以系统后缀为准。
 4. 必须探索多种命名方向，不要围绕同一个词根机械排列组合。
 5. 方向包括：英文词组合、行业术语、行业缩写、全球通俗词汇、自然词汇组合、轻度造词、简短品牌词、品牌化拼写。
 6. 域名只包含字母、数字和连字符（若用户允许）；默认全小写；必须是完整域名（含后缀）。
@@ -85,7 +85,7 @@ func generationUserPrompt(req GenerateRequest) string {
 	b.WriteString(strings.TrimSpace(req.UserPrompt))
 	b.WriteString("\n\n本轮硬性约束：\n")
 	fmt.Fprintf(&b, "- 生成数量：%d 个\n", req.Count)
-	fmt.Fprintf(&b, "- 域名后缀：%s\n", strings.Join(req.Suffixes, " / "))
+	fmt.Fprintf(&b, "- 域名后缀：%s（只能使用这些后缀，忽略需求描述中出现的其它后缀）\n", strings.Join(req.Suffixes, " / "))
 	fmt.Fprintf(&b, "- 前缀长度：%d-%d 个字符\n", req.MinPrefixLen, req.MaxPrefixLen)
 	if req.AllowDigits {
 		b.WriteString("- 允许数字\n")
