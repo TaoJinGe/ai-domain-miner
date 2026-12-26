@@ -149,3 +149,18 @@
 - 关联功能：MINER_START_001、SETTINGS_SAVE_001、SETTINGS_PROMPT_AUTOSAVE_001
 - 风险等级：中（错误的空集合会阻断生成，已由 Normalize/Validate 兜底）
 - 验证方式：只勾 .cc 后生成结果全部为 .cc；勾选优先于提示词中写的 .com；重置回到 .com
+
+## FLOW_ID：GEN_LENGTH_001
+
+- 功能名称：前缀长度约束（提示词折算 + 首页长度选择）
+- 入口页面：主界面提示词面板的「长度」输入；提示词正文中的「N 位」描述
+- 触发点：修改长度输入 → `Service.SetLengthRange`；每次生成前解析提示词位数
+- 前端文件：`frontend/src/components/PromptPanel.vue`、`frontend/src/composables/useGenerationLimits.ts`、`App.vue`
+- 前端函数或事件：`changeLength` → `emit('update:length')` → `saveLength` → `Service.SetLengthRange`
+- API/后端入口：Wails binding `Service.SetLengthRange(min, max)`
+- 后端核心文件：`internal/app/service_length.go`、`internal/miner/generate.go`、`internal/miner/length_hint.go`、`internal/ai/prompts.go`
+- 数据影响：settings.ai.minPrefixLen/maxPrefixLen/lengthPinned；domains 只接收长度合规的前缀
+- 状态变化：`lengthPinned=false` 时按提示词折算为本轮固定长度；`true` 时选择框优先；运行中修改会暂停任务
+- 关联功能：SUFFIX_PICK_001、MINER_START_001、SETTINGS_SAVE_001
+- 风险等级：中（长度收窄会明显减少入库数量，属预期）
+- 验证方式：提示词写「四位数」且未设长度 → 只入库 4 位前缀；首页设 4–4 后提示词写「不限长度」也只出 4 位；`go test ./internal/miner -run TestLengthHint`

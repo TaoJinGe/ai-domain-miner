@@ -32,6 +32,7 @@
 | `/internal/app/service_links.go` | 固定官方 URL 的阿里云 AccessKey / CheckDomain 文档打开入口 | 阿里云帮助（FLOW_ID：SETTINGS_ALIYUN_HELP_001） |
 | `/internal/app/service_data.go` | 域名分页、导入导出、手动重查/重评、清理数据 | 结果表格与数据导入导出（FLOW_ID：DOMAIN_LIST_001、DATA_IMPORT_001、DATA_EXPORT_001） |
 | `/internal/app/service_suffix.go` | 首页后缀选择写回设置，运行中任务自动暂停 | 生成约束（FLOW_ID：SUFFIX_PICK_001） |
+| `/internal/app/service_length.go` | 首页前缀长度写回设置并标记手动设定 | 生成约束（FLOW_ID：GEN_LENGTH_001） |
 | `/internal/app/service_backup.go` | 完整备份/恢复的 UI 服务入口 | 备份恢复（FLOW_ID：DATA_BACKUP_001、DATA_RESTORE_001） |
 | `/internal/app/service_logs.go` | 导出诊断日志 ZIP（滚动日志、引擎状态、脱敏配置） | 日志导出（FLOW_ID：SETTINGS_LOG_EXPORT_001） |
 | `/internal/app/dto.go` | 前端绑定 DTO：Bootstrap/SettingsInput/导入导出结果 | 前后端契约 |

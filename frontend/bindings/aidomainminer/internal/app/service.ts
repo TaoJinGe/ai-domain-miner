@@ -207,6 +207,14 @@ export function ScoreCategoryIDs(tab: string, quality: number): $CancellableProm
 }
 
 /**
+ * SetLengthRange pins the prefix length from the home-page control. Once the
+ * user picks a range it overrides any length mentioned in the prompt text.
+ */
+export function SetLengthRange(minLen: number, maxLen: number): $CancellablePromise<[number, number]> {
+    return $Call.ByID(257461334, minLen, maxLen);
+}
+
+/**
  * SetQualityScore persists the score threshold used to decide which domains
  * are worth a paid registration lookup. It is shared by the table filters and
  * the mining loop.

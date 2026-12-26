@@ -7,17 +7,36 @@ import type { Snapshot } from "../api";
 const props = defineProps<{
   modelValue: string;
   suffixes: string[];
+  minLen: number;
+  maxLen: number;
   state: Snapshot | null;
   autosave: "idle" | "saving" | "saved" | "error";
 }>();
 const emit = defineEmits<{
   "update:modelValue": [value: string];
   "update:suffixes": [value: string[]];
+  "update:length": [value: [number, number]];
   start: [];
   "start-generating": [];
   "start-scanning": [];
   stop: [];
 }>();
+
+function clampLen(value: number, fallback: number) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(1, Math.min(63, Math.round(n)));
+}
+
+function changeLength(kind: "min" | "max", event: Event) {
+  const raw = clampLen(Number((event.target as HTMLInputElement).value), kind === "min" ? props.minLen : props.maxLen);
+  let lo = props.minLen;
+  let hi = props.maxLen;
+  if (kind === "min") lo = raw;
+  else hi = raw;
+  if (lo > hi) [lo, hi] = kind === "min" ? [raw, raw] : [raw, raw];
+  emit("update:length", [lo, hi]);
+}
 
 const status = computed(() => props.state?.status ?? "idle");
 const mode = computed(() => props.state?.mode ?? "");
@@ -75,6 +94,24 @@ const autosaveText = computed(() => {
           :model-value="props.suffixes"
           @update:model-value="emit('update:suffixes', $event)"
         />
+        <span class="len-box" title="前缀长度：设置后优先于提示词里写的位数">
+          长度
+          <input
+            type="number"
+            min="1"
+            max="63"
+            :value="props.minLen"
+            @change="changeLength('min', $event)"
+          />
+          –
+          <input
+            type="number"
+            min="1"
+            max="63"
+            :value="props.maxLen"
+            @change="changeLength('max', $event)"
+          />
+        </span>
         <span class="autosave" :class="autosave">{{ autosaveText }}</span>
         <span class="prompt-status">
           <span

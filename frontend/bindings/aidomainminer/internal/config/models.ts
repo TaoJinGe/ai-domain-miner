@@ -20,6 +20,7 @@ export interface AISettings {
     "minPrefixLen": number;
     "maxPrefixLen": number;
     "suffixes": string[] | null;
+    "lengthPinned": boolean;
     "allowDigits": boolean;
     "allowHyphens": boolean;
 }

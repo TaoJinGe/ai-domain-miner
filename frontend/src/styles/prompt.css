@@ -43,6 +43,36 @@
   color: var(--green);
 }
 
+/* 前缀长度：设置后优先于提示词里的「N 位」 */
+.prompt-head .len-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.prompt-head .len-box input {
+  width: 32px;
+  height: 18px;
+  padding: 0 2px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  text-align: center;
+}
+.prompt-head .len-box input:hover,
+.prompt-head .len-box input:focus {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
 .prompt-status {
   margin-left: auto;
   display: inline-flex;

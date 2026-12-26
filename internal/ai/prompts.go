@@ -86,7 +86,11 @@ func generationUserPrompt(req GenerateRequest) string {
 	b.WriteString("\n\n本轮硬性约束：\n")
 	fmt.Fprintf(&b, "- 生成数量：%d 个\n", req.Count)
 	fmt.Fprintf(&b, "- 域名后缀：%s（只能使用这些后缀，忽略需求描述中出现的其它后缀）\n", strings.Join(req.Suffixes, " / "))
-	fmt.Fprintf(&b, "- 前缀长度：%d-%d 个字符\n", req.MinPrefixLen, req.MaxPrefixLen)
+	if req.MinPrefixLen == req.MaxPrefixLen {
+		fmt.Fprintf(&b, "- 前缀长度：必须恰好 %d 个字符，多一个少一个都不合格\n", req.MinPrefixLen)
+	} else {
+		fmt.Fprintf(&b, "- 前缀长度：%d-%d 个字符\n", req.MinPrefixLen, req.MaxPrefixLen)
+	}
 	if req.AllowDigits {
 		b.WriteString("- 允许数字\n")
 	} else {

@@ -18,6 +18,13 @@ func (e *Engine) generateRound(ctx context.Context) error {
 		return err
 	}
 	settings := e.cfg.Get()
+	// 提示词里写死的「N 位」在用户没有手动设定长度时生效；选择框设定过则优先。
+	if !settings.AI.LengthPinned {
+		if n, ok := lengthHint(e.currentPrompt()); ok {
+			settings.AI.MinPrefixLen = n
+			settings.AI.MaxPrefixLen = n
+		}
+	}
 	recent, _ := e.db.RecentDomainNames(ctx, 120)
 
 	e.mu.Lock()

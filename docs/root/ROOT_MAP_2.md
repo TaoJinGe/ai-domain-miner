@@ -41,6 +41,7 @@
 | `/frontend/src/components/AppTitleBar.vue` | 自定义标题栏、Logo、设置/最小化/最大化/关闭 | 窗口交互（FLOW_ID：WINDOW_MINIMIZE_001、TRAY_CLOSE_HIDE_001） |
 | `/frontend/src/components/PromptPanel.vue` | 提示词输入、自动保存提示、后缀选择入口、开始/暂停/继续/停止 | 挖掘控制（FLOW_ID：MINER_START_001、MINER_PAUSE_001、MINER_RESUME_001、MINER_STOP_001、SUFFIX_PICK_001） |
 | `/frontend/src/components/SuffixPicker.vue` | 首页后缀多选弹层，勾选项优先于提示词后缀 | 生成约束（FLOW_ID：SUFFIX_PICK_001） |
+| `/frontend/src/composables/useGenerationLimits.ts` | 首页后缀/长度读写组合逻辑，写回设置并提示 | 生成约束（FLOW_ID：SUFFIX_PICK_001、GEN_LENGTH_001） |
 | `/frontend/src/components/StatsBar.vue` | 十项实时统计 | 运行状态展示 |
 | `/frontend/src/components/ResultsPanel.vue` | 结果页数据加载、分页、选择、批量动作、刷新 | 结果表格（FLOW_ID：DOMAIN_LIST_001） |
 | `/frontend/src/components/ResultsTabs.vue` | 七类数据标签与数量、导出入口 | 筛选 |
@@ -88,7 +89,7 @@
 | `/build/config.yml` | Wails 产品信息、版本、开发服务器配置 | 构建/安装包 |
 | `/build/Taskfile.yml` | 通用构建、依赖安装、绑定生成、图标生成 | 构建流程 |
 | `/build/windows/Taskfile.yml` | Windows 原生构建、syso、NSIS/MSIX | Windows 构建 |
-| `/build/windows/info.json` | EXE 版本资源（当前 1.0.49） | 文件属性 |
+| `/build/windows/info.json` | EXE 版本资源（当前 1.0.50） | 文件属性 |
 | `/build/windows/wails.exe.manifest` | Windows 清单、DPI、普通权限 | Windows 启动 |
 | `/build/windows/icon.ico` | EXE/安装包图标（由 Logo 生成） | 图标 |
 | `/build/windows/nsis/` | NSIS 安装包脚本（Wails 备用） | 安装包 |

@@ -78,6 +78,7 @@ type AISettings struct {
 	MinPrefixLen         int      `json:"minPrefixLen"`
 	MaxPrefixLen         int      `json:"maxPrefixLen"`
 	Suffixes             []string `json:"suffixes"`
+	LengthPinned         bool     `json:"lengthPinned"`
 	AllowDigits          bool     `json:"allowDigits"`
 	AllowHyphens         bool     `json:"allowHyphens"`
 }

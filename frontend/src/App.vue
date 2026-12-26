@@ -13,7 +13,7 @@ import {
 } from "./api";
 import type { ToastItem } from "./types/ui";
 import AppTitleBar from "./components/AppTitleBar.vue";
-import PromptPanel from "./components/PromptPanel.vue";
+import { useGenerationLimits } from "./composables/useGenerationLimits";import PromptPanel from "./components/PromptPanel.vue";
 import ResultsPanel from "./components/ResultsPanel.vue";
 import SettingsDialog from "./components/SettingsDialog.vue";
 import StatusBar from "./components/StatusBar.vue";
@@ -153,21 +153,11 @@ function dismissToast(id: number) {
   toasts.value = toasts.value.filter((toast) => toast.id !== id);
 }
 
-const suffixes = computed<string[]>(() => {
-  const list = bootstrap.value?.settings.ai?.suffixes ?? [];
-  return list.length > 0 ? list : [".com"];
-});
-
-async function saveSuffixes(next: string[]) {
-  try {
-    const saved = await Service.SetSuffixes(next);
-    const list = (saved ?? next) as string[];
-    if (bootstrap.value) bootstrap.value.settings.ai.suffixes = list;
-    pushToast(`后续只生成 ${list.join(" ")} 域名`, "success");
-  } catch (error) {
-    pushToast(errorText(error), "error");
-  }
-}
+const { suffixes, minLen, maxLen, saveSuffixes, saveLength } = useGenerationLimits(
+  bootstrap,
+  errorText,
+  (message, kind) => pushToast(message, kind),
+);
 
 async function startMining() {
   if (!prompt.value.trim()) {
@@ -262,9 +252,12 @@ function errorText(error: unknown): string {
         <PromptPanel
           v-model="prompt"
           :suffixes="suffixes"
+          :min-len="minLen"
+          :max-len="maxLen"
           :state="state"
           :autosave="autosave"
           @update:suffixes="saveSuffixes"
+          @update:length="saveLength"
           @start="startMining"
           @start-generating="startGenerating"
           @start-scanning="startScanning"
