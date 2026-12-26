@@ -1,44 +1,48 @@
 package update
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"strings"
 	"testing"
-
-	"github.com/wailsapp/wails/v3/pkg/updater"
-	githubprovider "github.com/wailsapp/wails/v3/pkg/updater/providers/github"
 )
 
-func TestPreferUpdateArchive(t *testing.T) {
-	assets := []githubprovider.ReleaseAsset{
-		{Name: "AI-Domain-Miner-v1.0.1-windows-amd64-installer.exe"},
-		{Name: "AI-Domain-Miner-v1.0.1-windows-amd64.zip"},
-		{Name: "AI-Domain-Miner-v1.0.1-windows-arm64.zip"},
-		{Name: "AI-Domain-Miner-v1.0.1-darwin-arm64.zip"},
-		{Name: "AI-Domain-Miner-v1.0.1-linux-amd64.tar.gz"},
+func TestParseSumsAndPickAsset(t *testing.T) {
+	digest := hex.EncodeToString(make([]byte, sha256.Size))
+	sums := parseSums(strings.Join([]string{
+		digest + "  AI-Domain-Miner-v1.0.50-windows-amd64-installer.exe",
+		digest + "  AI-Domain-Miner-v1.0.50-windows-amd64.zip",
+		digest + " *AI-Domain-Miner-v1.0.50-darwin-universal.dmg",
+		digest + "  AI-Domain-Miner-v1.0.50-linux-amd64.tar.gz",
+		"garbage line",
+	}, "\n"))
+	if len(sums) != 4 {
+		t.Fatalf("expected 4 entries, got %d", len(sums))
 	}
-	cases := []struct {
-		platform string
-		arch     string
-		want     string
-	}{
-		{"windows", "amd64", "AI-Domain-Miner-v1.0.1-windows-amd64.zip"},
-		{"windows", "arm64", "AI-Domain-Miner-v1.0.1-windows-arm64.zip"},
-		{"darwin", "arm64", "AI-Domain-Miner-v1.0.1-darwin-arm64.zip"},
-		{"linux", "amd64", "AI-Domain-Miner-v1.0.1-linux-amd64.tar.gz"},
+	cases := []struct{ platform, arch, want string }{
+		{"windows", "amd64", "AI-Domain-Miner-v1.0.50-windows-amd64-installer.exe"},
+		{"darwin", "arm64", "AI-Domain-Miner-v1.0.50-darwin-universal.dmg"},
+		{"linux", "amd64", "AI-Domain-Miner-v1.0.50-linux-amd64.tar.gz"},
 	}
 	for _, tc := range cases {
-		idx := preferUpdateArchive(updater.CheckRequest{Platform: tc.platform, Arch: tc.arch}, assets)
-		if idx < 0 || assets[idx].Name != tc.want {
-			t.Fatalf("%s/%s: got index %d, want %s", tc.platform, tc.arch, idx, tc.want)
+		if got := pickAsset(sums, tc.platform, tc.arch); got != tc.want {
+			t.Fatalf("%s/%s: got %q, want %q", tc.platform, tc.arch, got, tc.want)
 		}
 	}
 }
 
-func TestFindAsset(t *testing.T) {
-	assets := []githubAsset{{ID: 1, Name: "a.zip"}, {ID: 2, Name: "SHA256SUMS.txt"}}
-	if got := findAsset(assets, "SHA256SUMS.txt"); got == nil || got.ID != 2 {
-		t.Fatalf("findAsset failed: %+v", got)
+func TestVersionFromNameAndCompare(t *testing.T) {
+	version, tag, ok := versionFromName("AI-Domain-Miner-v1.0.50-windows-amd64.zip")
+	if !ok || version != "1.0.50" || tag != "v1.0.50" {
+		t.Fatalf("unexpected parse: %q %q %v", version, tag, ok)
 	}
-	if got := findAsset(assets, "missing"); got != nil {
-		t.Fatalf("expected nil, got %+v", got)
+	if compareVersions("1.0.50", "1.0.51") != -1 {
+		t.Fatal("1.0.50 should be older than 1.0.51")
+	}
+	if compareVersions("1.0.50", "1.0.50") != 0 {
+		t.Fatal("equal versions must compare equal")
+	}
+	if compareVersions("v1.0.9", "1.0.10") != -1 {
+		t.Fatal("numeric comparison must treat 1.0.10 newer than 1.0.9")
 	}
 }

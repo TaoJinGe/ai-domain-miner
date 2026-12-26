@@ -69,7 +69,7 @@ const stateText = computed(() => {
     case "installing":
       return "正在准备安全替换…";
     case "ready":
-      return "更新已下载并校验完成，重启后生效";
+      return "安装程序已下载并校验完成，点击「运行安装程序」启动安装向导";
     case "up-to-date":
       return "当前已是最新正式版本";
     case "error":
@@ -122,6 +122,7 @@ async function install() {
 async function restart() {
   try {
     await Service.RestartToUpdate();
+    emit("toast", "安装程序已启动，安装向导中可直接关闭本软件", "success");
   } catch (error) {
     emit("toast", errText(error), "error");
   }
@@ -155,7 +156,7 @@ onBeforeUnmount(() => off?.());
   <div>
     <h3 class="settings-section-title">软件更新</h3>
     <p class="settings-section-desc">
-      默认只检查 GitHub Releases 的正式稳定版本，不推送测试版。更新包使用 SHA-256 与 Ed25519 校验，安装前不会破坏当前可用版本。
+      默认只检查 GitHub Releases 的正式稳定版本，不推送测试版。检查与下载走发布页公开地址，不受 GitHub API 每小时限额影响；安装包使用 SHA-256 与 Ed25519 校验。
     </p>
 
     <div class="form-grid">
@@ -211,7 +212,7 @@ onBeforeUnmount(() => off?.());
         {{ installing || status.state === 'downloading' ? "下载中…" : "立即更新" }}
       </button>
       <button v-if="status.ready" class="btn primary" @click="restart">
-        <BaseIcon name="refresh" :size="13" />重启并完成更新
+        <BaseIcon name="play" :size="13" />运行安装程序
       </button>
       <button class="btn" @click="openRelease">
         <BaseIcon name="external" :size="13" />前往发布页面下载

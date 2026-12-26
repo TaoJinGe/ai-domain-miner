@@ -67,10 +67,13 @@ func main() {
 
 func isUpdaterArchive(name string) bool {
 	lower := strings.ToLower(name)
-	if strings.Contains(lower, "installer") || strings.Contains(lower, "sha256") {
+	if strings.Contains(lower, "sha256") {
 		return false
 	}
-	return strings.HasSuffix(lower, ".zip") || strings.HasSuffix(lower, ".tar.gz")
+	// Installers are signed too: the in-app updater runs the setup program and
+	// must be able to authenticate its bytes before executing it.
+	return strings.HasSuffix(lower, ".zip") || strings.HasSuffix(lower, ".tar.gz") ||
+		strings.HasSuffix(lower, ".exe") || strings.HasSuffix(lower, ".dmg")
 }
 
 func countSigned(files []string) int {

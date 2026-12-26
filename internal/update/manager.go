@@ -2,6 +2,7 @@ package update
 
 import (
 	"context"
+	"crypto/ed25519"
 	"errors"
 	"fmt"
 	"runtime"
@@ -13,18 +14,21 @@ import (
 )
 
 type Manager struct {
-	app     *application.App
-	updater *updater.Updater
-	current string
+	app      *application.App
+	updater  *updater.Updater
+	current  string
+	provider *SignedGitHubProvider
+	pubKey   ed25519.PublicKey
 
-	mu        sync.RWMutex
-	state     updater.State
-	release   *updater.Release
-	progress  updater.Progress
-	lastErr   string
-	autoCheck bool
-	busy      bool
-	initErr   error
+	mu            sync.RWMutex
+	state         updater.State
+	release       *updater.Release
+	progress      updater.Progress
+	lastErr       string
+	autoCheck     bool
+	busy          bool
+	initErr       error
+	installerPath string
 
 	onAvailable func(Status)
 }
@@ -48,13 +52,15 @@ func NewManager(app *application.App, currentVersion string, autoCheck bool) (*M
 		m.lastErr = err.Error()
 		return m, err
 	}
-	provider, err := NewSignedGitHubProvider(ReleaseRepository, pub)
+	provider, err := NewSignedGitHubProvider(ReleaseRepository, currentVersion, pub)
 	if err != nil {
 		m.state = updater.StateError
 		m.initErr = err
 		m.lastErr = err.Error()
 		return m, err
 	}
+	m.provider = provider
+	m.pubKey = pub
 	err = m.updater.Init(updater.Config{
 		CurrentVersion: currentVersion,
 		Providers:      []updater.Provider{provider},
@@ -190,6 +196,25 @@ func (m *Manager) DownloadAndInstall(ctx context.Context) (Status, error) {
 	m.progress = updater.Progress{}
 	m.mu.Unlock()
 	m.emit()
+
+	if windowsInstaller(m.release) {
+		if err := m.downloadInstaller(ctx, m.release); err != nil {
+			m.mu.Lock()
+			m.busy = false
+			m.state = updater.StateError
+			m.lastErr = err.Error()
+			m.mu.Unlock()
+			m.emit()
+			return m.snapshot(), err
+		}
+		m.mu.Lock()
+		m.busy = false
+		m.state = updater.StateReady
+		m.lastErr = ""
+		m.mu.Unlock()
+		m.emit()
+		return m.snapshot(), nil
+	}
 
 	err := m.updater.DownloadAndInstall(ctx)
 	m.mu.Lock()
