@@ -13,6 +13,7 @@ import (
 
 	"aidomainminer/internal/config"
 	"aidomainminer/internal/credentials"
+	"aidomainminer/internal/logging"
 	"aidomainminer/internal/miner"
 	"aidomainminer/internal/store"
 	"aidomainminer/internal/update"
@@ -41,6 +42,7 @@ type Controller struct {
 	quitting    bool
 	allowClose  bool
 	sleepTimer  *time.Timer
+	boundsTimer *time.Timer
 	cleanupOnce sync.Once
 }
 
@@ -49,8 +51,11 @@ func NewController(version string) (*Controller, error) {
 	if err != nil {
 		return nil, err
 	}
+	_ = logging.Init(paths.LogDir)
+	logging.Infof("app controller init version=%s", version)
 	cfgStore, err := config.NewStore(paths)
 	if err != nil {
+		logging.Errorf("load settings failed: %v", err)
 		return nil, err
 	}
 	settings := cfgStore.Get()
@@ -81,10 +86,11 @@ func hasArg(target string) bool {
 }
 
 func (c *Controller) Attach(app *application.App) {
+	startup := c.Config.Get().StartupWindow
 	c.mu.Lock()
 	c.app = app
 	c.silent = c.silent || hasArg("--silent") || hasArg("--silent-startup")
-	c.pendingShow = !c.silent
+	c.pendingShow = !c.silent && startup != config.StartupTray
 	c.mu.Unlock()
 	c.Hub.SetApp(app)
 	c.setupTray()
@@ -104,7 +110,11 @@ func (c *Controller) Attach(app *application.App) {
 		c.pendingShow = false
 		c.mu.Unlock()
 		if show {
-			c.ShowWindow()
+			if c.Config.Get().StartupWindow == config.StartupMinimized {
+				c.createStartupWindow()
+			} else {
+				c.ShowWindow()
+			}
 		}
 		if c.Update != nil {
 			c.Update.CheckOnStartup()
@@ -166,6 +176,7 @@ func (c *Controller) RequestClose() {
 }
 
 func (c *Controller) HideToTray() {
+	c.saveWindowBounds()
 	c.mu.Lock()
 	win := c.window
 	if win == nil {
@@ -229,6 +240,7 @@ func (c *Controller) onWindowCloseRequested() {
 }
 
 func (c *Controller) Quit() {
+	c.saveWindowBounds()
 	c.mu.Lock()
 	if c.quitting {
 		c.mu.Unlock()
@@ -236,6 +248,7 @@ func (c *Controller) Quit() {
 	}
 	c.quitting = true
 	c.stopSleepTimerLocked()
+	c.stopBoundsTimerLocked()
 	app := c.app
 	c.mu.Unlock()
 	c.Engine.Stop()
@@ -248,7 +261,9 @@ func (c *Controller) Cleanup() {
 	c.cleanupOnce.Do(func() {
 		c.mu.Lock()
 		c.stopSleepTimerLocked()
+		c.stopBoundsTimerLocked()
 		c.mu.Unlock()
+		c.saveWindowBounds()
 		c.Engine.Shutdown()
 		c.Hub.Close()
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -259,6 +274,8 @@ func (c *Controller) Cleanup() {
 		if err := c.DB.Close(); err != nil {
 			fmt.Fprintln(os.Stderr, "close database:", err)
 		}
+		logging.Infof("app cleanup complete")
+		logging.Close()
 	})
 }
 

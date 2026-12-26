@@ -7,12 +7,118 @@ import (
 	"time"
 
 	"aidomainminer/internal/ai"
+	"aidomainminer/internal/logging"
 )
 
 func (e *Engine) loop(ctx context.Context, runID uint64) {
+	logging.Infof("miner loop started run=%d mode=%s", runID, e.currentMode())
 	for e.canRun(ctx) {
 		if !e.checkLimits(ctx) {
+			logging.Infof("miner loop stopped by limits run=%d", runID)
 			return
+		}
+		mode := e.currentMode()
+		if mode == ModeGenerate {
+			e.mu.Lock()
+			if e.runID != runID {
+				e.mu.Unlock()
+				return
+			}
+			e.setPhaseLocked(PhaseGenerating, "正在持续生成域名…")
+			e.mu.Unlock()
+			e.publish()
+			if err := e.generateRound(ctx); err != nil {
+				if ctx.Err() != nil {
+					return
+				}
+				if e.handleRoundError(ctx, err) {
+					return
+				}
+			} else {
+				e.resetErrorStreak()
+			}
+			if !sleepContext(ctx, 800*time.Millisecond) {
+				return
+			}
+			continue
+		}
+		if mode == ModeScan {
+			if !e.checkLimits(ctx) {
+				return
+			}
+			e.mu.Lock()
+			if e.runID != runID {
+				e.mu.Unlock()
+				return
+			}
+			e.setPhaseLocked(PhaseQuerying, "正在检测待查询域名…")
+			e.mu.Unlock()
+			e.publish()
+			if err := e.scanQueue(ctx); err != nil {
+				if ctx.Err() != nil {
+					return
+				}
+				if e.handleRoundError(ctx, err) {
+					return
+				}
+			} else {
+				e.resetErrorStreak()
+				// A category scan stops once its queue is drained; the mining
+				// loop keeps waiting for the next round instead.
+				if e.scanAutoStop && !e.scanQueuePending(ctx) {
+					e.StopScanOnly()
+					return
+				}
+			}
+			if !sleepContext(ctx, 2*time.Second) {
+				return
+			}
+			continue
+		}
+		if !e.checkLimits(ctx) {
+			logging.Infof("miner loop stopped by limits run=%d", runID)
+			return
+		}
+		// Finish the previous backlog before generating anything new: score
+		// first, then pay for lookups only on the high-quality names.
+		quality := e.cfg.Get().AI.QualityScore
+		if counts, err := e.db.TabCounts(ctx, quality); err == nil {
+			if counts.Unscored > 0 {
+				e.mu.Lock()
+				e.setPhaseLocked(PhaseScoring, "正在补做之前未完成的 AI 打分…")
+				e.mu.Unlock()
+				e.publish()
+				if err := e.scoreRound(ctx); err != nil {
+					if ctx.Err() != nil {
+						return
+					}
+					if e.handleRoundError(ctx, err) {
+						return
+					}
+				}
+				if !sleepContext(ctx, 300*time.Millisecond) {
+					return
+				}
+				continue
+			}
+			if counts.Query > 0 {
+				e.mu.Lock()
+				e.setPhaseLocked(PhaseQuerying, "正在补做之前未完成的注册检测…")
+				e.mu.Unlock()
+				e.publish()
+				if err := e.scanQueue(ctx); err != nil {
+					if ctx.Err() != nil {
+						return
+					}
+					if e.handleRoundError(ctx, err) {
+						return
+					}
+				}
+				if !sleepContext(ctx, 300*time.Millisecond) {
+					return
+				}
+				continue
+			}
 		}
 		e.mu.Lock()
 		if e.runID != runID {
@@ -22,14 +128,29 @@ func (e *Engine) loop(ctx context.Context, runID uint64) {
 		e.setPhaseLocked(PhaseGenerating, "正在调用 AI 生成域名…")
 		e.mu.Unlock()
 		e.publish()
+		logging.Infof("miner phase=generating run=%d", runID)
 		if err := e.generateRound(ctx); err != nil {
 			if ctx.Err() != nil {
+				logging.Infof("miner generate canceled run=%d", runID)
 				return
 			}
+			logging.Errorf("miner generate error run=%d err=%v", runID, err)
 			if e.handleRoundError(ctx, err) {
 				return
 			}
 			continue
+		}
+		if !e.checkLimits(ctx) {
+			return
+		}
+		scoreErr := e.scoreRound(ctx)
+		if scoreErr != nil {
+			if ctx.Err() != nil {
+				return
+			}
+			if e.handleRoundError(ctx, scoreErr) {
+				return
+			}
 		}
 		if !e.checkLimits(ctx) {
 			return
@@ -42,17 +163,8 @@ func (e *Engine) loop(ctx context.Context, runID uint64) {
 				return
 			}
 		}
-		if !e.checkLimits(ctx) {
-			return
-		}
-		if err := e.scoreRound(ctx); err != nil {
-			if ctx.Err() != nil {
-				return
-			}
-			if e.handleRoundError(ctx, err) {
-				return
-			}
-		}
+		// A clean full round proves the APIs recovered: reset the streak.
+		e.resetErrorStreak()
 		e.mu.Lock()
 		e.setPhaseLocked(PhaseWaiting, "等待进入下一轮…")
 		e.saveLocked()
@@ -69,24 +181,34 @@ func (e *Engine) handleRoundError(ctx context.Context, err error) bool {
 	fatal := errors.As(err, &apiErr) && apiErr.Fatal
 	e.mu.Lock()
 	e.errors++
+	errorsNow := e.errors
 	e.lastErr = err.Error()
 	limit := e.cfg.Get().Limits.ConsecutiveErrors
-	shouldPause := fatal || (limit > 0 && e.errors >= limit)
-	if shouldPause {
-		e.saveLocked()
-	}
+	e.saveLocked()
 	e.mu.Unlock()
 	e.publish()
 	if fatal {
 		e.Pause("AI 接口错误，任务已自动暂停：" + err.Error())
 		return true
 	}
-	if shouldPause {
-		e.Pause(fmt.Sprintf("连续错误达到 %d 次，任务已自动暂停：%s", limit, err.Error()))
+	if limit > 0 && errorsNow >= limit {
+		e.Pause(fmt.Sprintf("连续 %d 次 AI 调用失败，可能已触发额度或频率限制，任务已自动暂停；请稍后点击「继续挖掘」重试：%s", errorsNow, err.Error()))
 		return true
 	}
+	logging.Warnf("miner round error (%d/%d), retrying: %v", errorsNow, limit, err)
 	_ = sleepContext(ctx, 3*time.Second)
 	return false
+}
+
+// resetErrorStreak clears the consecutive-failure counter after a clean round.
+func (e *Engine) resetErrorStreak() {
+	e.mu.Lock()
+	if e.errors != 0 || e.lastErr != "" {
+		e.errors = 0
+		e.lastErr = ""
+		e.saveLocked()
+	}
+	e.mu.Unlock()
 }
 
 func (e *Engine) checkLimits(ctx context.Context) bool {

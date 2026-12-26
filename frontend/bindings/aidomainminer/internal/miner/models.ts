@@ -3,6 +3,7 @@
 
 export interface Snapshot {
     "status": string;
+    "mode": string;
     "phase": string;
     "promptId": number;
     "round": number;
@@ -16,6 +17,7 @@ export interface Snapshot {
     "startedAt": string;
     "lastError": string;
     "lastMessage": string;
+    "reasoning": string;
     "provider": string;
     "qps": number;
     "updatedAt": string;

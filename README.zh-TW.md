@@ -3,8 +3,9 @@
 <p align="center">
   <a href="README.md">簡體中文（預設）</a> ·
   <a href="README.en.md">English</a> ·
-  <a href="README.ja.md">日本語</a> ·
-  <strong>繁體中文</strong>
+  <a href="README.es.md">Español</a> ·
+  <strong>繁體中文</strong> ·
+  <a href="README.ja.md">日本語</a>
 </p>
 
 > 預設文件語言為**簡體中文**。其他語言為翻譯版本，如有差異以簡體中文說明為準。

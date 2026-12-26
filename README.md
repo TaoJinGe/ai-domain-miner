@@ -3,8 +3,9 @@
 <p align="center">
   <strong>简体中文（默认）</strong> ·
   <a href="README.en.md">English</a> ·
-  <a href="README.ja.md">日本語</a> ·
-  <a href="README.zh-TW.md">繁體中文</a>
+  <a href="README.es.md">Español</a> ·
+  <a href="README.zh-TW.md">繁體中文</a> ·
+  <a href="README.ja.md">日本語</a>
 </p>
 
 > 默认文档语言：**简体中文**。其他语言为翻译版本，如有差异以中文说明为准。
@@ -28,6 +29,7 @@
 - **本地优先**：无服务器、无登录、无 Electron。API Key 只存 Windows Credential Manager / macOS Keychain。
 - **托盘与休眠**：关闭/最小化行为可配置；休眠会暂停任务并销毁 WebView 窗口，只保留轻量托盘进程。
 - **数据安全**：SQLite WAL、事务写入、未完成队列恢复、ZIP 一致性快照备份、合并/覆盖恢复（覆盖前自动备份）。
+- **诊断日志**：设置 → 数据管理可导出 ZIP，包含滚动运行日志、AI 请求耗时/错误、引擎状态和脱敏摘要，便于排查卡住或接口失败。
 - **单实例 + 开机启动**：重复启动唤醒已有窗口；开机启动默认关闭，且不会自动开始消耗 API。
 - **软件更新**：设置内检查 GitHub Releases 正式版本，显示更新日志与下载进度；安装包使用 SHA-256 + Ed25519 校验，更新保留本地配置、数据库与凭据。
 
@@ -130,7 +132,7 @@ wails3 build
 wails3 task windows:build ARCH=amd64
 wails3 generate webview2bootstrapper -dir build\windows\inno
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" `
-  /DMyAppVersion=1.0.9 `
+  /DMyAppVersion=1.0.48 `
   /DMyArch=x64compatible `
   /DMyArchShort=amd64 `
   build\windows\inno\setup.iss
@@ -143,14 +145,14 @@ wails3 generate webview2bootstrapper -dir build\windows\inno
 当前应用版本从仓库根目录的 `VERSION` 文件嵌入，打包元数据由以下命令同步：
 
 ```powershell
-go run ./tools/setversion 1.0.9
+go run ./tools/setversion 1.0.48
 ```
 
 正式发布只由标签触发，普通代码推送不会产生版本：
 
 ```powershell
-git tag -a v1.0.9 -m "AI Domain Miner v1.0.9"
-git push origin v1.0.9
+git tag -a v1.0.48 -m "AI Domain Miner v1.0.48"
+git push origin v1.0.48
 ```
 
 GitHub Actions 会完成：
@@ -168,7 +170,7 @@ Release 页面由 `tools/release-notes` 生成：读取 `docs/releases/<tag>.md`
 - 首个正式版本：https://github.com/TaoJinGe/ai-domain-miner/releases/tag/v1.0.0
 - v1.0.1 更新通道修复：https://github.com/TaoJinGe/ai-domain-miner/releases/tag/v1.0.1
 - v1.0.2 阿里云 API 快捷入口：https://github.com/TaoJinGe/ai-domain-miner/releases/tag/v1.0.2
-- 当前推荐版本：https://github.com/TaoJinGe/ai-domain-miner/releases/tag/v1.0.9
+- 当前推荐版本：https://github.com/TaoJinGe/ai-domain-miner/releases/tag/v1.0.48
 
 源码与发布产物在同一个公开仓库。签名私钥只存在于 GitHub Actions Secret `UPDATE_SIGNING_KEY`，不会进入源码、Release 资产或客户端。
 
@@ -219,7 +221,7 @@ wails3 build
 - 下载时实时显示进度；安装前验证 `SHA256SUMS.txt` 和 `<asset>.sig` Ed25519 签名。
 - 使用 Wails v3 内置 Updater 完成原子替换，更新失败不会删除当前可执行版本。
 - 配置、SQLite 数据库、日志和系统凭据独立于安装目录，更新与覆盖安装不会清理用户数据。
-- 未配置 Windows Authenticode 与 Apple Developer 证书，因此系统级 SmartScreen/Gatekeeper 提示仍可能存在；这不影响项目级 Ed25519 更新签名校验。
+- 未配置 Windows Authenticode 与 Apple Developer 证书，因此系统级 SmartScreen/Gatekeeper 提示仍可能存在；这不影响项目级 Ed25519 更新签名校验。Windows 签名证书配置见 [`docs/CODE_SIGNING.md`](docs/CODE_SIGNING.md)。
 
 签名公钥固定在 `internal/update/constants.go`，私钥只存在于 GitHub Actions Secret `UPDATE_SIGNING_KEY`。客户端不包含 GitHub Token。
 
@@ -296,7 +298,7 @@ node tools/mock-ai-server.mjs
 | 开机启动 | 测试启用后注册表项含 `--silent`；关闭后删除；默认关闭 |
 | 单实例 | 第二次启动退出，第一实例窗口被唤醒 |
 | 外部 API | 无真实密钥，未据此伪造真实注册状态；真实 Aliyun/AI 入口保留 |
-| GitHub Release | v1.0.0 / v1.0.1 / v1.0.2 / v1.0.3 / v1.0.4 / v1.0.5 / v1.0.6 / v1.0.7 / v1.0.8 / v1.0.9 标签触发 Actions，Windows x64/ARM64、macOS Universal、Linux x64 构建与公开 Release 发布 |
+| GitHub Release | v1.0.0 / v1.0.1 / v1.0.2 / v1.0.3 / v1.0.4 / v1.0.5 / v1.0.6 / v1.0.7 / v1.0.8 / v1.0.9 / v1.0.10 / v1.0.11 / v1.0.12 / v1.0.13 / v1.0.14 / v1.0.15 / v1.0.16 / v1.0.17 / v1.0.18 / v1.0.19 / v1.0.20 / v1.0.21 / v1.0.22 / v1.0.23 / v1.0.24 / v1.0.25 / v1.0.26 / v1.0.27 / v1.0.28 / v1.0.29 / v1.0.30 / v1.0.31 / v1.0.32 / v1.0.33 / v1.0.34 / v1.0.35 / v1.0.36 / v1.0.37 / v1.0.38 / v1.0.39 / v1.0.40 / v1.0.41 / v1.0.42 / v1.0.43 / v1.0.44 / v1.0.45 / v1.0.46 / v1.0.47 / v1.0.48 标签触发 Actions，Windows x64/ARM64、macOS Universal、Linux x64 构建与公开 Release 发布 |
 | 软件内更新 | v0.9.0 测试客户端检查到 v1.0.1 → 下载进度 → SHA-256/Ed25519 校验 → 重启替换；替换文件哈希与 Release 内 EXE 一致，prompt/设置/标记文件保留 |
 | 手动覆盖安装 | v1.0.0/v1.0.1 NSIS 安装包静默安装退出码 0；启动成功，`%APPDATA%\AIDomainMiner` 数据库标记与提示词保留 |
 | 阿里云 API 入口 | v1.0.2 设置页按钮分别打开阿里云 AccessKey 管理页和 CheckDomain 文档，系统默认浏览器实测成功 |
@@ -315,8 +317,8 @@ node tools/mock-ai-server.mjs
 
 | 指标 | 实测值 | 说明 |
 | --- | --- | --- |
-| 安装界面 | v1.0.9 Inno Setup 现代向导，启动时默认简体中文、可切换 English；默认英文目录 `C:\Program Files (x86)\AI Domain Miner`，可浏览到 D 盘 |
-| EXE 体积 | **约 21.3 MB**（v1.0.9） | 含前端资源、SQLite 驱动、图标；不含 WebView2 Runtime |
+| 安装界面 | v1.0.48 Inno Setup 现代向导，启动时默认简体中文、可切换 English；默认英文目录 `C:\Program Files (x86)\AI Domain Miner`，路径右侧可直接下拉选择 C/D/E 等安装磁盘，也可浏览到 D 盘 |
+| EXE 体积 | **约 21.3 MB**（v1.0.48） | 含前端资源、SQLite 驱动、图标；不含 WebView2 Runtime |
 | 主进程空闲内存 | **约 32 MB** WorkingSet | 只有 Go 主进程 |
 | 主界面总内存 | **约 338 MB** WorkingSet（主进程 + 6 个 WebView2 子进程） | 未达到 150 MB 目标；主要为 WebView2 多进程开销，未牺牲稳定性 |
 | 空闲 CPU | **约 0.3%**（10 秒采样） | WebView2 + 应用合计 |

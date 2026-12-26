@@ -48,7 +48,7 @@ func (d *DB) PendingOrUnscoredByIDs(ctx context.Context, ids []int64, wantScores
 	}
 	where := "status='pending'"
 	if wantScores {
-		where = "registrable=1 AND score IS NULL"
+		where = "score IS NULL"
 	}
 	query := "SELECT " + domainColumns + " FROM domains WHERE id IN (" + placeholders + ") AND " + where + " ORDER BY id"
 	rows, err := d.sql.QueryContext(ctx, query, args...)

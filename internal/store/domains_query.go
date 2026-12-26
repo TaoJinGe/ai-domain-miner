@@ -57,6 +57,70 @@ func (d *DB) ListForExport(ctx context.Context, q DomainQuery, limit int) ([]Dom
 	return scanDomains(rows)
 }
 
+// ListNames returns only the domain strings of a query, across every page.
+// Used by the column header copy action so the clipboard stays a clean list.
+func (d *DB) ListNames(ctx context.Context, q DomainQuery, limit int) ([]string, error) {
+	q.Tab = validTab(q.Tab)
+	if limit <= 0 || limit > 1_000_000 {
+		limit = 1_000_000
+	}
+	where, args := buildWhere(q)
+	order := buildOrder(q)
+	query := "SELECT domain FROM domains" + where + " ORDER BY " + order + " LIMIT ?"
+	rows, err := d.sql.QueryContext(ctx, query, append(args, limit)...)
+	if err != nil {
+		return nil, fmt.Errorf("读取域名列表失败: %w", err)
+	}
+	defer rows.Close()
+	names := make([]string, 0, 256)
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		names = append(names, name)
+	}
+	return names, rows.Err()
+}
+
+// IDsForCategory returns every id matching the current category and filters,
+// so a whole category can be re-checked without walking pages.
+func (d *DB) IDsForCategory(ctx context.Context, q DomainQuery, limit int) ([]int64, error) {
+	q.Tab = validTab(q.Tab)
+	if limit <= 0 || limit > 1_000_000 {
+		limit = 1_000_000
+	}
+	where, args := buildWhere(q)
+	query := "SELECT id FROM domains" + where + " ORDER BY " + buildOrder(q) + " LIMIT ?"
+	rows, err := d.sql.QueryContext(ctx, query, append(args, limit)...)
+	if err != nil {
+		return nil, fmt.Errorf("读取分类域名失败: %w", err)
+	}
+	defer rows.Close()
+	return scanIDs(rows)
+}
+
+// IDsNeedingCheck returns the ids in the current category that have not been
+// checked yet. Domains that already produced a result are skipped, so a
+// restarted detection only continues the remaining work.
+func (d *DB) IDsNeedingCheck(ctx context.Context, q DomainQuery, limit int) ([]int64, error) {
+	q.Tab = validTab(q.Tab)
+	if limit <= 0 || limit > 1_000_000 {
+		limit = 1_000_000
+	}
+	q.Page = 1
+	q.PageSize = limit
+	where, args := buildWhere(q)
+	where += " AND status IN ('pending','failed','unknown')"
+	query := "SELECT id FROM domains" + where + " ORDER BY " + buildOrder(q) + " LIMIT ?"
+	rows, err := d.sql.QueryContext(ctx, query, append(args, limit)...)
+	if err != nil {
+		return nil, fmt.Errorf("读取待检测域名失败: %w", err)
+	}
+	defer rows.Close()
+	return scanIDs(rows)
+}
+
 func (d *DB) ByIDs(ctx context.Context, ids []int64) ([]Domain, error) {
 	if len(ids) == 0 {
 		return nil, nil
@@ -115,17 +179,33 @@ func scanDomains(rows *sql.Rows) ([]Domain, error) {
 func buildWhere(q DomainQuery) (string, []any) {
 	conds := make([]string, 0, 8)
 	args := make([]any, 0, 8)
+	quality := q.Quality
+	if quality <= 0 {
+		quality = 8
+	}
 	switch q.Tab {
 	case TabAvailable:
-		conds = append(conds, "registrable = 1")
+		conds = append(conds, "registrable = 1 AND (score IS NULL OR score >= ?)")
+		args = append(args, quality)
 	case TabUnavailable:
 		conds = append(conds, "status IN ('registered','reserved')")
+	case TabQuery:
+		conds = append(conds, "score >= ? AND status IN ('pending','failed','unknown')")
+		args = append(args, quality)
 	case TabScanned:
 		conds = append(conds, "checked_at IS NOT NULL")
 	case TabPending:
 		conds = append(conds, "status = 'pending'")
 	case TabUnscored:
-		conds = append(conds, "registrable = 1 AND score IS NULL")
+		// Only domains that still need AI scoring. Already-detected registered
+		// domains must never appear here; they belong to the unavailable tab.
+		conds = append(conds, "score IS NULL AND status IN ('pending','failed','unknown')")
+	case TabHigh:
+		conds = append(conds, "score >= ? AND status IN ('pending','available','premium')")
+		args = append(args, quality)
+	case TabLow:
+		conds = append(conds, "score < ?")
+		args = append(args, quality)
 	case TabFailed:
 		conds = append(conds, "status IN ('failed','unknown')")
 	}
@@ -189,6 +269,73 @@ func buildOrder(q DomainQuery) string {
 		return "score IS NULL DESC, score ASC, id ASC"
 	}
 	return col + " " + dir + ", id " + dir
+}
+
+func (d *DB) IDsForScoring(ctx context.Context, limit int, ruleVersion string) ([]int64, error) {
+	if limit <= 0 || limit > 500 {
+		limit = 200
+	}
+	rows, err := d.sql.QueryContext(ctx, `SELECT id FROM domains
+		WHERE score IS NULL
+			OR (score <= 0 AND COALESCE(score_rule_version, '') <> ?)
+		ORDER BY generated_at DESC LIMIT ?`, ruleVersion, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanIDs(rows)
+}
+
+func (d *DB) IDsForScoreCategory(ctx context.Context, tab string, quality float64, limit int) ([]int64, error) {
+	if limit <= 0 || limit > 5000 {
+		limit = 5000
+	}
+	where := "score IS NULL OR score <= 0"
+	args := []any{}
+	switch tab {
+	case TabLow:
+		where = "score IS NOT NULL AND score < ?"
+		args = append(args, quality)
+	case TabUnscored:
+		where = "score IS NULL AND status IN ('pending','failed','unknown')"
+	case TabAvailable:
+		where = "registrable = 1 AND (score IS NULL OR score <= 0)"
+	case TabUnavailable:
+		where = "status IN ('registered','reserved') AND (score IS NULL OR score <= 0)"
+	case TabQuery:
+		where = "status IN ('pending','failed','unknown') AND (score IS NULL OR score <= 0)"
+	}
+	args = append(args, limit)
+	rows, err := d.sql.QueryContext(ctx, "SELECT id FROM domains WHERE "+where+" ORDER BY generated_at DESC LIMIT ?", args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanIDs(rows)
+}
+
+func (d *DB) AllIDs(ctx context.Context, limit int) ([]int64, error) {
+	if limit <= 0 || limit > 1000 {
+		limit = 500
+	}
+	rows, err := d.sql.QueryContext(ctx, `SELECT id FROM domains ORDER BY generated_at DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanIDs(rows)
+}
+
+func scanIDs(rows *sql.Rows) ([]int64, error) {
+	out := make([]int64, 0)
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
 }
 
 func escapeLike(s string) string {

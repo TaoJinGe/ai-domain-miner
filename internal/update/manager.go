@@ -242,8 +242,7 @@ func (m *Manager) CheckOnStartup() {
 				time.Sleep(time.Duration(attempt) * 3 * time.Second)
 			}
 		}
-		// A background network failure must not leave the UI looking like a
-		// broken update installation. Manual check still reports the error.
+		// A background failure must not leave the UI looking like a broken install.
 		m.mu.Lock()
 		if m.release == nil && m.state == updater.StateError {
 			m.state = updater.StateIdle

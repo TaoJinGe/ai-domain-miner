@@ -3,8 +3,9 @@
 <p align="center">
   <a href="README.md">简体中文（默认）</a> ·
   <strong>English</strong> ·
-  <a href="README.ja.md">日本語</a> ·
-  <a href="README.zh-TW.md">繁體中文</a>
+  <a href="README.es.md">Español</a> ·
+  <a href="README.zh-TW.md">繁體中文</a> ·
+  <a href="README.ja.md">日本語</a>
 </p>
 
 > Default documentation language: **Simplified Chinese**. Translations may lag behind; the Chinese README is authoritative.

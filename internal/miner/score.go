@@ -2,11 +2,14 @@ package miner
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"sync"
 
 	"aidomainminer/internal/ai"
 	"aidomainminer/internal/config"
+	"aidomainminer/internal/logging"
+	"aidomainminer/internal/quality"
 	"aidomainminer/internal/store"
 )
 
@@ -36,10 +39,14 @@ func (e *Engine) scoreItems(ctx context.Context, providers *Providers, items []s
 	if concurrency > 16 {
 		concurrency = 16
 	}
-	if concurrency > len(items) {
-		concurrency = len(items)
+	chunkSize := settings.AI.ScorePerRound
+	if chunkSize < 1 || chunkSize > 10 {
+		chunkSize = 10
 	}
-	chunks := splitDomains(items, concurrency)
+	chunks := splitDomainsBySize(items, chunkSize)
+	if concurrency > len(chunks) {
+		concurrency = len(chunks)
+	}
 	results := make([]batchOutcome, len(chunks))
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, concurrency)
@@ -68,8 +75,9 @@ func (e *Engine) scoreItems(ctx context.Context, providers *Providers, items []s
 	e.mu.Lock()
 	e.scored += marked
 	e.high += highCount
-	e.errors = 0
+	// Keep the consecutive-failure streak; a clean round resets it in loop().
 	e.lastMsg = fmt.Sprintf("完成 %d 个域名评分，其中 9 分以上 %d 个；本轮 %d 个未获评分已延后", marked, highCount, len(missing))
+	logging.Infof("score batch done marked=%d high=%d missing=%d chunks=%d", marked, highCount, len(missing), len(chunks))
 	e.saveLocked()
 	e.mu.Unlock()
 	e.publish()
@@ -102,15 +110,40 @@ func (e *Engine) scoreChunk(ctx context.Context, providers *Providers, items []s
 		outcome.err = err
 		return outcome
 	}
+	rules := quality.RuleSet{
+		Suffixes: settings.Suffixes, MinLength: settings.MinPrefixLen, MaxLength: settings.MaxPrefixLen,
+		AllowDigits: settings.AllowDigits, AllowHyphen: settings.AllowHyphens,
+	}
+	for i := range scores {
+		// Hard rules are a deterministic guard rail, not a scoring formula:
+		// they flag the domain and are recorded, but the model's own 0-10
+		// score is kept untouched.
+		if hard := quality.Validate(scores[i].Domain, rules); !hard.Qualified {
+			scores[i].Qualified = false
+			note := "硬性要求不合格: " + hard.Reason
+			if scores[i].Weaknesses == "" {
+				scores[i].Weaknesses = note
+			} else {
+				scores[i].Weaknesses = note + "；" + scores[i].Weaknesses
+			}
+		}
+	}
 	if ctx.Err() != nil {
 		outcome.err = ctx.Err()
 		return outcome
 	}
 	final := make(map[string]ai.ScoreItem, len(scores))
 	for _, s := range scores {
-		if item, ok := byDomain[s.Domain]; ok && item.Score == nil {
-			final[s.Domain] = s
+		item, ok := byDomain[s.Domain]
+		if !ok || item.Score != nil {
+			continue
 		}
+		// Only persist a score the model really produced. A missing or
+		// unparseable answer stays queued so the next round can retry it.
+		if !s.Scored {
+			continue
+		}
+		final[s.Domain] = s
 	}
 	for domain := range byDomain {
 		if _, ok := final[domain]; !ok {
@@ -158,9 +191,27 @@ func (e *Engine) scoreChunk(ctx context.Context, providers *Providers, items []s
 				score = v
 			}
 		}
+		detail, _ := json.Marshal(s)
+		qualified := s.Qualified
+		initial := s.InitialScore
+		reviewScore := s.ReviewScore
+		confidence := s.Confidence
+		reviewPassed := s.ReviewPassed
+		if second != nil {
+			reviewScore = *second
+			reviewPassed = *second >= s.InitialScore-0.1
+		}
+		s.Score = score
+		s.ReviewScore = reviewScore
+		s.ReviewPassed = reviewPassed
+		s.RuleVersion = quality.RuleVersion
+		detail, _ = json.Marshal(s)
 		if err := e.db.MarkScored(context.Background(), item.ID, store.ScoreResult{
-			Score: score, Meaning: s.Meaning, Reason: s.Reason, Weakness: s.Weakness,
+			Score: score, Meaning: s.Meaning, Reason: s.Strengths, Weakness: s.Weaknesses,
 			PromptID: promptID, Tokens: perDomainTokens, SecondScore: second,
+			InitialScore: &initial, ReviewScore: &reviewScore, Confidence: &confidence,
+			Qualified: &qualified, ReviewPassed: &reviewPassed,
+			RuleVersion: quality.RuleVersion, Detail: string(detail),
 		}); err != nil {
 			if outcome.err == nil {
 				outcome.err = err
@@ -185,15 +236,15 @@ type batchOutcome struct {
 	err     error
 }
 
-func splitDomains(items []store.Domain, parts int) [][]store.Domain {
-	if parts < 1 {
-		parts = 1
-	}
-	size := (len(items) + parts - 1) / parts
+type reasoningScorer interface {
+	ScoreStream(context.Context, ai.ScoreRequest, func(string)) ([]ai.ScoreItem, ai.Usage, error)
+}
+
+func splitDomainsBySize(items []store.Domain, size int) [][]store.Domain {
 	if size < 1 {
 		size = 1
 	}
-	out := make([][]store.Domain, 0, parts)
+	out := make([][]store.Domain, 0, (len(items)+size-1)/size)
 	for start := 0; start < len(items); start += size {
 		end := start + size
 		if end > len(items) {
@@ -208,13 +259,21 @@ func (e *Engine) scoreWithRetry(ctx context.Context, providers *Providers, req a
 	var lastErr error
 	var total ai.Usage
 	for attempt := 0; attempt < 2; attempt++ {
-		items, usage, err := providers.AI.Score(ctx, req)
+		var items []ai.ScoreItem
+		var usage ai.Usage
+		var err error
+		if scorer, ok := providers.AI.(reasoningScorer); ok {
+			items, usage, err = scorer.ScoreStream(ctx, req, e.noteReasoning)
+		} else {
+			items, usage, err = providers.AI.Score(ctx, req)
+		}
 		total.PromptTokens += usage.PromptTokens
 		total.CompletionTokens += usage.CompletionTokens
 		if err == nil {
 			return items, total, nil
 		}
 		lastErr = err
+		logging.Warnf("ai.score attempt=%d count=%d err=%v", attempt+1, len(req.Items), err)
 		if isFatalAI(err) || ctx.Err() != nil {
 			return nil, total, err
 		}

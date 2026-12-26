@@ -81,7 +81,7 @@ async function exportAll() {
   try {
     const result = await Service.ExportDomains({
       query: {
-        tab: "all", search: "", status: "all", minScore: null, maxScore: null,
+        tab: "all", search: "", status: "all", qualityScore: 8, minScore: null, maxScore: null,
         minLen: 0, maxLen: 0, sortBy: "generatedAt", sortDesc: true, page: 1, pageSize: 100,
       },
       ids: null,
@@ -100,6 +100,18 @@ async function backupNow() {
   try {
     const info = await Service.BackupData();
     if (info.path) emit("toast", `完整备份已保存：${info.path}`, "success");
+  } catch (error) {
+    emit("toast", errorText(error), "error");
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function exportLogs() {
+  busy.value = true;
+  try {
+    const path = await Service.ExportLogs();
+    if (path) emit("toast", `诊断日志已导出：${path}`, "success");
   } catch (error) {
     emit("toast", errorText(error), "error");
   } finally {
@@ -188,7 +200,7 @@ function errorText(error: unknown): string {
       <div class="data-row">
         <div>
           <div class="data-title">导入历史域名</div>
-          <div class="data-desc">支持 TXT / CSV。导入后自动进入待查询队列，历史去重。</div>
+          <div class="data-desc">支持 TXT / CSV / Excel（.xlsx）。只读取每行第一个非空单元格，导入后自动进入待查询队列并去重。</div>
         </div>
         <div class="data-actions">
           <button class="btn small" :disabled="busy" @click="importDomains"><BaseIcon name="upload" :size="13" />导入</button>
@@ -219,6 +231,15 @@ function errorText(error: unknown): string {
         </div>
         <div class="data-actions">
           <button class="btn small" :disabled="busy" @click="chooseBackup"><BaseIcon name="refresh" :size="13" />选择备份</button>
+        </div>
+      </div>
+      <div class="data-row">
+        <div>
+          <div class="data-title">诊断日志</div>
+          <div class="data-desc">导出运行日志、AI 请求耗时、错误和引擎状态，便于排查卡住、超时或接口失败；不包含 API Key。</div>
+        </div>
+        <div class="data-actions">
+          <button class="btn small" :disabled="busy" @click="exportLogs"><BaseIcon name="download" :size="13" />导出日志</button>
         </div>
       </div>
     </div>

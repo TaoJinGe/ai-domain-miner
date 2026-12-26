@@ -7,7 +7,6 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
-	"reflect"
 	"runtime"
 	"strings"
 	"time"
@@ -15,6 +14,7 @@ import (
 	"aidomainminer/internal/checker"
 	"aidomainminer/internal/config"
 	"aidomainminer/internal/credentials"
+	"aidomainminer/internal/logging"
 	"aidomainminer/internal/miner"
 	"aidomainminer/internal/store"
 	"aidomainminer/internal/update"
@@ -60,6 +60,10 @@ func (s *Service) GetStats() (store.Stats, error) {
 	return s.controller.DB.Stats(context.Background())
 }
 
+func (s *Service) GetTabCounts(quality float64) (store.TabCounts, error) {
+	return s.controller.DB.TabCounts(context.Background(), quality)
+}
+
 func (s *Service) GetMinerState() miner.Snapshot {
 	return s.controller.Engine.Snapshot()
 }
@@ -99,59 +103,6 @@ func (s *Service) SavePrompt(prompt string) error {
 	return nil
 }
 
-func (s *Service) SaveSettings(input SettingsInput) (config.Settings, error) {
-	c := s.controller
-	current := c.Config.Get()
-	next := input.Settings
-	next.Version = current.Version
-	next.DatabasePath = current.DatabasePath
-	next.LastPrompt = current.LastPrompt
-	next.ActivePromptID = current.ActivePromptID
-	next.Aliyun.AccessSecret = ""
-	if err := next.Normalize(); err != nil {
-		return current, err
-	}
-	if err := next.Validate(); err != nil {
-		return current, err
-	}
-	if input.ClearAIKey {
-		if err := c.Creds.Delete(credentials.KeyAIAPI); err != nil {
-			return current, err
-		}
-	}
-	if strings.TrimSpace(input.AIAPIKey) != "" {
-		if err := c.Creds.Set(credentials.KeyAIAPI, input.AIAPIKey); err != nil {
-			return current, err
-		}
-	}
-	if input.ClearAliyunSecret {
-		if err := c.Creds.Delete(credentials.KeyAliyunSecret); err != nil {
-			return current, err
-		}
-	}
-	if strings.TrimSpace(input.AliyunAccessSecret) != "" {
-		if err := c.Creds.Set(credentials.KeyAliyunSecret, input.AliyunAccessSecret); err != nil {
-			return current, err
-		}
-	}
-	saved, err := c.Config.Save(next)
-	if err != nil {
-		return current, err
-	}
-	if c.Update != nil {
-		c.Update.SetAutoCheck(saved.AutoCheckUpdates)
-	}
-	if c.Engine.Snapshot().Status == miner.StatusRunning &&
-		(!reflect.DeepEqual(current.AI, saved.AI) || !reflect.DeepEqual(current.Aliyun, saved.Aliyun)) {
-		c.Engine.Pause("API 设置已更新，任务已暂停；点击继续后使用新设置运行")
-	}
-	if err := c.ApplyAutostart(); err != nil {
-		return saved, fmt.Errorf("设置已保存，但开机启动更新失败: %w", err)
-	}
-	c.Hub.Publish(c.Engine.Snapshot())
-	return saved, nil
-}
-
 func (s *Service) TestAliyun(input SettingsInput) error {
 	next := input.Settings
 	if err := next.Normalize(); err != nil {
@@ -188,18 +139,50 @@ func (s *Service) StartMining(prompt string) error {
 	if len(prompt) > 20000 {
 		return errors.New("提示词过长（最多 20000 字符）")
 	}
+	logging.Infof("mining start prompt_len=%d", len(prompt))
 	return s.controller.Engine.Start(prompt)
 }
 
+func (s *Service) StartGenerating(prompt string) error {
+	prompt = strings.TrimSpace(prompt)
+	if prompt == "" {
+		return errors.New("请输入提示词后再开始生成")
+	}
+	if len(prompt) > 20000 {
+		return errors.New("提示词过长（最多 20000 字符）")
+	}
+	logging.Infof("generation start prompt_len=%d", len(prompt))
+	return s.controller.Engine.StartGeneration(prompt)
+}
+
+func (s *Service) StartScanning() error {
+	logging.Infof("scan start")
+	return s.controller.Engine.StartScanning()
+}
+
+func (s *Service) StartScanningAbove(minScore float64) error {
+	if minScore < 0 {
+		minScore = 0
+	}
+	if minScore > 10 {
+		minScore = 10
+	}
+	logging.Infof("scan start min_score=%.1f", minScore)
+	return s.controller.Engine.StartScanningAbove(minScore)
+}
+
 func (s *Service) PauseMining() {
+	logging.Infof("mining pause requested")
 	s.controller.Engine.Pause("已手动暂停")
 }
 
 func (s *Service) ResumeMining() error {
+	logging.Infof("mining resume requested")
 	return s.controller.Engine.Resume()
 }
 
 func (s *Service) StopMining() {
+	logging.Infof("mining stop requested")
 	s.controller.Engine.Stop()
 }
 

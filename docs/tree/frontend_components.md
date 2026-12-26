@@ -12,7 +12,7 @@
 | `BatchBar.vue` | 批量复制/导出/重查/重评/取消选择 | DOMAIN_BATCH_COPY_001、DATA_EXPORT_001、MINER_MANUAL_REQUERY_001、MINER_MANUAL_RESCORE_001 |
 | `PaginationBar.vue` | 数据库分页与页大小 | DOMAIN_LIST_001 |
 | `StatusBar.vue` | 运行状态、AI/查询配置、速度、记录数、版本 | 状态展示 |
-| `SettingsDialog.vue` | 设置弹窗、分类（含软件更新）、保存、测试连接 | SETTINGS_SAVE_001、SETTINGS_TEST_AI_001、SETTINGS_TEST_ALIYUN_001、UPDATE_CHECK_001 |
+| `SettingsDialog.vue` | 设置弹窗、分类（含软件更新）、保存、测试连接 | SETTINGS_SAVE_001、SETTINGS_TEST_AI_001、SETTINGS_TEST_ALIYUN_001、STARTUP_WINDOW_001、UPDATE_CHECK_001 |
 | `BaseIcon.vue` | 内联 SVG 图标集 | 视觉 |
 | `ConfirmDialog.vue` | 删除/覆盖二次确认 | DATA_CLEAR_001、DATA_RESTORE_001 |
 | `ToastHost.vue` | 轻提示堆叠 | 反馈 |

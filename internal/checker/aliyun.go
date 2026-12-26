@@ -13,6 +13,7 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 
 	"aidomainminer/internal/config"
+	"aidomainminer/internal/logging"
 )
 
 type Aliyun struct {
@@ -138,9 +139,23 @@ func mapAliyunResponse(resp *domainapi.CheckDomainResponse) Result {
 			strings.Contains(reason, "已被占用"):
 			return Result{Status: StatusRegistered, Message: messageOr(reason, "已被注册")}
 		default:
-			return Result{Status: StatusUnknown, Message: messageOr(reason, "接口未明确返回注册状态")}
+			// Avail=0 is authoritative even when the registrar's Reason text is
+			// not one of the strings above: the domain cannot be registered.
+			return Result{Status: StatusRegistered, Message: messageOr(reason, "不可注册")}
 		}
+	case "3":
+		return Result{Status: StatusReserved, Message: messageOr(reason, "预登记域名")}
+	case "4":
+		return Result{Status: StatusReserved, Message: messageOr(reason, "可删除预订域名")}
+	case "-2":
+		return Result{Status: StatusReserved, Message: messageOr(reason, "暂停注册")}
+	case "-3":
+		return Result{Status: StatusReserved, Message: messageOr(reason, "黑名单域名")}
+	case "-1":
+		return Result{Status: StatusFailed, Error: "阿里云返回异常状态: " + messageOr(reason, "Avail=-1")}
 	default:
+		logging.Warnf("checker unknown Avail=%q Reason=%q Premium=%q Domain=%q",
+			avail, reason, tea.StringValue(body.Premium), tea.StringValue(body.DomainName))
 		return Result{Status: StatusUnknown, Message: "阿里云返回无法识别的状态"}
 	}
 }

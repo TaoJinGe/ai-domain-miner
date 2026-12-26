@@ -13,27 +13,8 @@ func (c *Controller) createWindowLocked() *application.WebviewWindow {
 	if c.app == nil {
 		return nil
 	}
-	width, height := 1120, 640
-	if screen := c.app.Screen.GetPrimary(); screen != nil {
-		scale := float64(screen.ScaleFactor)
-		if scale <= 0 {
-			scale = 1
-		}
-		availW := int(float64(screen.PhysicalWorkArea.Width) / scale)
-		availH := int(float64(screen.PhysicalWorkArea.Height) / scale)
-		if availW > 0 && availW-64 < width {
-			width = availW - 64
-		}
-		if availH > 0 && availH-64 < height {
-			height = availH - 64
-		}
-	}
-	if width < 900 {
-		width = 900
-	}
-	if height < 560 {
-		height = 560
-	}
+	settings := c.Config.Get()
+	width, height := c.defaultWindowSize()
 	minWidth, minHeight := 900, 560
 	if width < minWidth {
 		minWidth = width
@@ -61,6 +42,21 @@ func (c *Controller) createWindowLocked() *application.WebviewWindow {
 			DisableMenu: true,
 		},
 	}
+	switch settings.StartupWindow {
+	case config.StartupMaximized:
+		options.StartState = application.WindowStateMaximised
+	case config.StartupMinimized:
+		options.StartState = application.WindowStateMinimised
+	}
+	if settings.StartupWindow == config.StartupLast {
+		if bounds, ok := c.restoreWindowBounds(settings.WindowBounds, minWidth, minHeight); ok {
+			options.Width = bounds.Width
+			options.Height = bounds.Height
+			options.InitialPosition = application.WindowXY
+			options.X = bounds.X
+			options.Y = bounds.Y
+		}
+	}
 	win := c.app.Window.NewWithOptions(options)
 	if win == nil {
 		return nil
@@ -80,5 +76,41 @@ func (c *Controller) createWindowLocked() *application.WebviewWindow {
 			go c.HideToTray()
 		}
 	})
+	c.trackWindowBounds(win)
 	return win
+}
+
+// createStartupWindow creates the first window without showing/focusing it, so
+// WindowStateMinimised is preserved on startup.
+func (c *Controller) createStartupWindow() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.window == nil {
+		c.window = c.createWindowLocked()
+	}
+}
+
+func (c *Controller) defaultWindowSize() (int, int) {
+	width, height := 1120, 640
+	if screen := c.app.Screen.GetPrimary(); screen != nil {
+		scale := float64(screen.ScaleFactor)
+		if scale <= 0 {
+			scale = 1
+		}
+		availW := int(float64(screen.PhysicalWorkArea.Width) / scale)
+		availH := int(float64(screen.PhysicalWorkArea.Height) / scale)
+		if availW > 0 && availW-64 < width {
+			width = availW - 64
+		}
+		if availH > 0 && availH-64 < height {
+			height = availH - 64
+		}
+	}
+	if width < 900 {
+		width = 900
+	}
+	if height < 560 {
+		height = 560
+	}
+	return width, height
 }

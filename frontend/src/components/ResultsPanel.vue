@@ -1,33 +1,40 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { Service, type Domain, type ExportResult, type Stats } from "../api";
+import { Service, type Domain, type ExportResult, type Snapshot, type Stats } from "../api";
 import type { SortKey, TabKey, TableQuery } from "../types/ui";
 import BatchBar from "./BatchBar.vue";
 import DomainTable from "./DomainTable.vue";
 import FilterBar from "./FilterBar.vue";
 import PaginationBar from "./PaginationBar.vue";
 import ResultsTabs from "./ResultsTabs.vue";
-
+import TableToolbar from "./TableToolbar.vue";
+import { useDomainClipboard } from "../composables/useDomainClipboard";
 const props = defineProps<{
   stats: Stats | null;
+  state: Snapshot | null;
   refreshKey: string;
 }>();
 const emit = defineEmits<{
   toast: [message: string, kind: "success" | "error" | "warning" | "info"];
 }>();
-
 const items = ref<Domain[]>([]);
 const total = ref(0);
 const loading = ref(false);
 const actionBusy = ref(false);
+const tabCounts = ref<any>(null);
 const selectedMap = ref(new Map<number, Domain>());
 const selectedIds = computed(() => Array.from(selectedMap.value.keys()));
 const selectedItems = computed(() => Array.from(selectedMap.value.values()));
-
+const { copyText, copyCategoryColumn, copySelected } = useDomainClipboard(
+  () => selectedItems.value,
+  toDomainQuery,
+  (message, kind) => emit("toast", message, kind),
+);
 const query = ref<TableQuery>({
-  tab: "available",
+  tab: "unscored",
   search: "",
   status: "all",
+  qualityScore: Number(localStorage.getItem("qualityScore") ?? "8"),
   minScore: null,
   maxScore: null,
   minLen: null,
@@ -37,16 +44,15 @@ const query = ref<TableQuery>({
   page: 1,
   pageSize: 100,
 });
-
 let loadTimer: ReturnType<typeof setTimeout> | undefined;
 let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 let requestID = 0;
-
 function toDomainQuery() {
   return {
     tab: query.value.tab,
     search: query.value.search.trim(),
     status: query.value.status,
+    qualityScore: query.value.qualityScore,
     minScore: query.value.minScore,
     maxScore: query.value.maxScore,
     minLen: query.value.minLen ?? 0,
@@ -62,10 +68,14 @@ async function load() {
   const id = ++requestID;
   loading.value = true;
   try {
-    const page = await Service.ListDomains(toDomainQuery());
+    const [page, counts] = await Promise.all([
+      Service.ListDomains(toDomainQuery()),
+      Service.GetTabCounts(query.value.qualityScore),
+    ]);
     if (id !== requestID) return;
     items.value = page.items ?? [];
     total.value = page.total;
+    tabCounts.value = counts;
   } catch (error) {
     if (id !== requestID) return;
     emit("toast", errorText(error), "error");
@@ -86,7 +96,7 @@ watch(
 );
 
 watch(
-  () => [query.value.search, query.value.status, query.value.minScore, query.value.maxScore, query.value.minLen, query.value.maxLen, query.value.tab],
+  () => [query.value.search, query.value.status, query.value.qualityScore, query.value.minScore, query.value.maxScore, query.value.minLen, query.value.maxLen, query.value.tab],
   () => {
     query.value.page = 1;
   },
@@ -97,6 +107,16 @@ watch(
   () => {
     if (refreshTimer) clearTimeout(refreshTimer);
     refreshTimer = setTimeout(load, 650);
+  },
+);
+
+watch(
+  () => props.stats?.generated ?? 0,
+  (generated, previous) => {
+    if (generated > previous && query.value.tab !== "unscored") {
+      query.value.tab = "unscored";
+      query.value.page = 1;
+    }
   },
 );
 
@@ -160,21 +180,6 @@ function toggleAll() {
 
 function clearSelection() {
   selectedMap.value = new Map();
-}
-
-async function copyText(text: string, label: string) {
-  try {
-    await Service.CopyText(text);
-    emit("toast", `${label}已复制`, "success");
-  } catch (error) {
-    emit("toast", errorText(error), "error");
-  }
-}
-
-function copySelected(full: boolean) {
-  const values = selectedItems.value.map((item) => (full ? item.domain : item.prefix));
-  if (values.length === 0) return;
-  copyText(values.join("\n"), `${values.length} 个${full ? "域名" : "前缀"}`);
 }
 
 async function exportRows(ids: number[]) {
@@ -242,11 +247,12 @@ function errorText(error: unknown): string {
   <section class="results-panel">
     <ResultsTabs
       :active="query.tab"
-      :stats="props.stats"
+      :counts="tabCounts"
       :busy="actionBusy"
       @change="selectTab"
       @export="exportRows([])"
     />
+    <TableToolbar :state="state" :busy="actionBusy" :page-ids="items.map((d) => d.id)" :quality-score="query.qualityScore" :query="query" @quality-change="query.qualityScore = $event; query.page = 1" @toast="(message, kind) => emit('toast', message, kind)" />
     <FilterBar :query="query" @update="updateQuery" @reset="resetFilters" />
     <BatchBar
       v-if="selectedIds.length > 0"
@@ -269,6 +275,7 @@ function errorText(error: unknown): string {
       @toggle-all="toggleAll"
       @sort="sortBy"
       @copy="(domains: Domain[]) => copyText(domains.map((d) => d.domain).join('\n'), '域名')"
+      @copy-column="copyCategoryColumn"
       @open="openRegistration"
     />
     <PaginationBar

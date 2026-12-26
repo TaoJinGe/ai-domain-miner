@@ -22,6 +22,7 @@ const emit = defineEmits<{
   open: [domain: string];
   requery: [id: number];
   rescore: [id: number];
+  copyColumn: [];
 }>();
 
 const allSelected = computed(
@@ -44,6 +45,16 @@ const columns: { key: SortKey | null; label: string; cls: string }[] = [
 
 function sort(key: SortKey | null) {
   if (key) emit("sort", key);
+}
+
+function scoreLevel(score: number): string {
+  if (score >= 9.5) return "顶级";
+  if (score >= 9) return "优秀";
+  if (score >= 8) return "良好";
+  if (score >= 7) return "普通";
+  if (score >= 6) return "一般";
+  if (score >= 5) return "较差";
+  return "不建议";
 }
 </script>
 
@@ -78,6 +89,15 @@ function sort(key: SortKey | null) {
               <span v-if="col.key && sortBy === col.key" class="sort-ind">
                 {{ sortDesc ? "↓" : "↑" }}
               </span>
+              <button
+                v-if="col.cls === 'col-domain'"
+                class="col-copy"
+                type="button"
+                title="复制当前分类的全部域名，每行一个，不含其它列"
+                @click.stop="emit('copyColumn')"
+              >
+                <BaseIcon name="copy" :size="11" />
+              </button>
             </template>
           </th>
         </tr>
@@ -99,10 +119,14 @@ function sort(key: SortKey | null) {
           </td>
           <td class="col-domain">
             <span class="domain-name" :title="item.domain">{{ item.domain }}</span>
+            <button class="domain-copy" title="复制域名" @click.stop="emit('copy', [item])">
+              <BaseIcon name="copy" :size="12" />
+            </button>
           </td>
           <td class="col-score">
-            <span v-if="item.score !== null" class="score-cell">
+            <span v-if="item.score !== null && item.score > 0" class="score-cell">
               <span class="score-value" :class="scoreClass(item.score)">{{ item.score.toFixed(1) }}</span>
+              <span class="score-level">{{ scoreLevel(item.score) }}</span>
               <span v-if="item.scoreStale" class="score-stale" title="该评分基于历史提示词">旧</span>
               <span v-if="item.secondScore !== null" class="second-score" :title="`二次复核分：${item.secondScore.toFixed(1)}`">
                 复核 {{ item.secondScore.toFixed(1) }}

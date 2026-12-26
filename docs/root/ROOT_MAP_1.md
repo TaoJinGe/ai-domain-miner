@@ -12,6 +12,7 @@
 | `/go.sum` | Go 依赖校验和，自动生成 | 依赖一致性 |
 | `/README.md` | 默认简体中文项目介绍、构建/下载/安全说明 | 仓库首页 |
 | `/README.en.md` | English introduction with language switcher | 仓库首页 |
+| `/README.es.md` | Introducción en español con selector de idioma | 仓库首页 |
 | `/README.ja.md` | 日本語介绍 | 仓库首页 |
 | `/README.zh-TW.md` | 繁體中文介紹 | 仓库首页 |
 | `/VERSION` | 应用语义化版本，编译时嵌入 | 版本显示、更新检查、发布 |
@@ -24,18 +25,27 @@
 | 路径 | 说明 | 影响 |
 | --- | --- | --- |
 | `/internal/app/` | 应用装配目录，负责 Wails 控制器、绑定服务、窗口、托盘与事件通知 | 所有 UI 动作与进程生命周期 |
-| `/internal/app/controller.go` | 应用控制器：生命周期、托盘、窗口、休眠、退出、更新管理器装配 | 启动/关闭/休眠/单实例/更新检查（FLOW_ID：TRAY_CLOSE_HIDE_001、TRAY_SLEEP_001、APP_QUIT_001、UPDATE_CHECK_001） |
-| `/internal/app/service.go` | 绑定给前端的核心服务：设置、挖掘控制、测试连接、窗口操作 | 全部 UI 动作（FLOW_ID：SETTINGS_SAVE_001、MINER_START_001） |
+| `/internal/app/controller.go` | 应用控制器：生命周期、托盘、窗口、启动窗口模式、休眠、退出、更新管理器装配 | 启动/关闭/休眠/单实例/更新检查（FLOW_ID：STARTUP_WINDOW_001、TRAY_CLOSE_HIDE_001、TRAY_SLEEP_001、APP_QUIT_001、UPDATE_CHECK_001） |
+| `/internal/app/service.go` | 绑定给前端的核心服务：Bootstrap、统计、测试连接、挖掘控制、窗口操作 | 全部 UI 动作（FLOW_ID：SETTINGS_TEST_ALIYUN_001、MINER_START_001） |
+| `/internal/app/service_settings.go` | 设置保存绑定入口：设置草稿合并窗口位置、密钥更新、自动启动应用 | 设置保存（FLOW_ID：SETTINGS_SAVE_001、STARTUP_WINDOW_001、AUTOSTART_001） |
 | `/internal/app/service_update.go` | 更新检查、下载安装、重启、打开发布页的绑定入口 | 软件更新（FLOW_ID：UPDATE_CHECK_001、UPDATE_INSTALL_001、UPDATE_MANUAL_DOWNLOAD_001） |
 | `/internal/app/service_links.go` | 固定官方 URL 的阿里云 AccessKey / CheckDomain 文档打开入口 | 阿里云帮助（FLOW_ID：SETTINGS_ALIYUN_HELP_001） |
 | `/internal/app/service_data.go` | 域名分页、导入导出、手动重查/重评、清理数据 | 结果表格与数据导入导出（FLOW_ID：DOMAIN_LIST_001、DATA_IMPORT_001、DATA_EXPORT_001） |
 | `/internal/app/service_backup.go` | 完整备份/恢复的 UI 服务入口 | 备份恢复（FLOW_ID：DATA_BACKUP_001、DATA_RESTORE_001） |
+| `/internal/app/service_logs.go` | 导出诊断日志 ZIP（滚动日志、引擎状态、脱敏配置） | 日志导出（FLOW_ID：SETTINGS_LOG_EXPORT_001） |
 | `/internal/app/dto.go` | 前端绑定 DTO：Bootstrap/SettingsInput/导入导出结果 | 前后端契约 |
 | `/internal/app/events.go` | Go→前端事件合并（miner:update/toast），限制统计查询频率 | 实时 UI 更新 |
 | `/internal/app/providers.go` | 用当前设置和系统凭据构建 AI/查询 Provider | 运行配置、凭据读取 |
-| `/internal/app/window.go` | 主窗口选项、关闭 Hook、最小化行为、屏幕尺寸约束 | 窗口行为（FLOW_ID：WINDOW_MINIMIZE_001） |
+| `/internal/app/window.go` | 主窗口选项、启动窗口状态（普通/最大化/最小化/上次位置）、关闭 Hook、最小化行为、屏幕尺寸约束 | 窗口行为（FLOW_ID：STARTUP_WINDOW_001、WINDOW_MINIMIZE_001、TRAY_CLOSE_HIDE_001） |
+| `/internal/app/window_bounds.go` | 上次窗口位置/尺寸的防抖持久化、屏幕工作区校正、保存设置时合并窗口边界 | 启动窗口恢复（FLOW_ID：STARTUP_WINDOW_001） |
 | `/internal/app/tray.go` | 系统托盘菜单、托盘启动/暂停、开机启动应用 | 托盘与开机启动（FLOW_ID：TRAY_SHOW_001、AUTOSTART_001） |
 | `/internal/app/service_backup_test.go` | 备份恢复服务集成测试 | 测试 |
+
+## internal/logging
+
+| 路径 | 说明 | 影响 |
+| --- | --- | --- |
+| `/internal/logging/logger.go` | 滚动 app.log、脱敏、诊断日志 ZIP 打包 | 运行诊断（FLOW_ID：SETTINGS_LOG_EXPORT_001）；禁止写入密钥或提示词全文 |
 
 ## internal/miner
 
@@ -43,7 +53,8 @@
 | --- | --- | --- |
 | `/internal/miner/` | 自动挖掘目录，负责循环状态机、限流 Worker、评分与手动补查 | 持续任务与 API 费用 |
 | `/internal/miner/engine_types.go` | 引擎状态/阶段、快照、Provider 接口、内存字段 | 状态机契约（FLOW_ID：MINER_START_001） |
-| `/internal/miner/engine_lifecycle.go` | 启动/恢复/暂停/停止/休眠、提示词版本激活、状态持久化 | 任务生命周期（FLOW_ID：MINER_START_001、MINER_PAUSE_001、MINER_RESUME_001、MINER_STOP_001） |
+| `/internal/miner/engine_lifecycle.go` | 启动/恢复/暂停/停止/休眠、状态持久化 | 任务生命周期（FLOW_ID：MINER_START_001、MINER_PAUSE_001、MINER_RESUME_001、MINER_STOP_001） |
+| `/internal/miner/engine_prompt.go` | 提示词激活、评分失效标记与上次提示词保存 | 提示词切换（FLOW_ID：MINER_START_001、SETTINGS_PROMPT_AUTOSAVE_001） |
 | `/internal/miner/engine_loop.go` | 自动循环、限制检查、错误退避 | 持续挖掘（FLOW_ID：MINER_LOOP_001） |
 | `/internal/miner/generate.go` | 生成轮次、规范化去重、低命中自适应、Token 统计 | 生成与去重（FLOW_ID：MINER_LOOP_001） |
 | `/internal/miner/scan.go` | 查询 Worker Pool、统一限流、查询结果批写、致命错误暂停 | 阿里云扫描（FLOW_ID：MINER_LOOP_001） |
@@ -92,6 +103,7 @@
 | `/internal/ai/client.go` | OpenAI Compatible HTTP 客户端、重试、超时、错误分类 | AI 调用 |
 | `/internal/ai/prompts.go` | 生成/评分/复核系统提示词 | 生成与评分质量 |
 | `/internal/ai/parse.go` | 容错 JSON 提取、域名/评分解析 | AI 输出解析 |
+| `/internal/ai/dimensions.go` | 六维评分的嵌套/平铺/数组/别名兼容解析 | AI 输出解析 |
 | `/internal/ai/generate.go` | 生成请求与结果去重 | 生成 |
 | `/internal/ai/score.go` | 评分请求与输入域名过滤 | 评分 |
 | `/internal/ai/types.go` | AI 数据结构、错误、退避 | AI 契约 |
@@ -104,15 +116,20 @@
 | `/internal/backup/archive.go` | ZIP 写入、数据库提取、哈希校验 | 备份文件安全 |
 | `/internal/backup/validate.go` | 备份 SQLite 完整性与版本校验 | 恢复前校验 |
 | `/internal/backup/backup_test.go` | 备份合并/覆盖测试 | 测试 |
-| `/internal/config/settings.go` | 非敏感设置结构、默认值、规范化、更新检查开关迁移 | 所有设置（FLOW_ID：SETTINGS_SAVE_001、UPDATE_CHECK_001） |
+| `/internal/config/settings.go` | 非敏感设置结构、默认值、规范化、启动窗口枚举与窗口边界的校验迁移、更新检查开关迁移 | 所有设置（FLOW_ID：SETTINGS_SAVE_001、STARTUP_WINDOW_001、UPDATE_CHECK_001） |
+| `/internal/config/window.go` | 启动窗口模式常量、WindowBounds 结构与合法性/归一化 | 启动窗口（FLOW_ID：STARTUP_WINDOW_001） |
+| `/internal/config/numbers.go` | 设置规范化使用的数值钳制辅助函数 | 设置规范化 |
 | `/internal/config/store.go` | 设置原子读写、Update 回调 | 设置持久化 |
-| `/internal/config/paths.go` | 用户配置/数据/备份/日志目录 | 本地路径 |
 | `/internal/config/settings_test.go` | 设置规范化/持久化测试 | 测试 |
+| `/internal/config/window_test.go` | 启动窗口默认值、迁移、窗口边界与持久化测试 | 测试（FLOW_ID：STARTUP_WINDOW_001） |
+| `/internal/config/paths.go` | 用户配置/数据/备份/日志目录 | 本地路径 |
 | `/internal/credentials/manager.go` | Windows Credential Manager/macOS Keychain 封装 | 密钥安全 |
 | `/internal/credentials/manager_test.go` | 内存后端测试 | 测试 |
 | `/internal/domain/validate.go` | 域名清洗、IDN→Punycode、长度/字符/后缀校验 | 格式强校验 |
 | `/internal/domain/validate_test.go` | 域名规则测试 | 测试 |
 | `/internal/exporter/export.go` | TXT/CSV 导出、CSV 注入防护 | 导出（FLOW_ID：DATA_EXPORT_001） |
-| `/internal/exporter/import.go` | TXT/CSV 读取与去重 | 导入（FLOW_ID：DATA_IMPORT_001） |
+| `/internal/exporter/xlsx.go` | 原生 OOXML `.xlsx` 写出（无第三方依赖） | 导出（FLOW_ID：DATA_EXPORT_001） |
+| `/internal/exporter/xlsx_read.go` | `.xlsx` 读取：共享字符串、首个工作表、首个非空单元格 | 导入（FLOW_ID：DATA_IMPORT_001） |
+| `/internal/exporter/import.go` | TXT/CSV/XLSX 读取与去重 | 导入（FLOW_ID：DATA_IMPORT_001） |
 | `/internal/exporter/export_test.go` | 导入导出测试 | 测试 |
 | `/internal/assets/assets.go` | 嵌入应用/托盘图标 PNG | 图标 |

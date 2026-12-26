@@ -31,13 +31,20 @@ type CheckResult struct {
 }
 
 type ScoreResult struct {
-	Score       float64
-	Meaning     string
-	Reason      string
-	Weakness    string
-	PromptID    int64
-	Tokens      int64
-	SecondScore *float64
+	Score        float64
+	InitialScore *float64
+	ReviewScore  *float64
+	Confidence   *float64
+	Qualified    *bool
+	ReviewPassed *bool
+	RuleVersion  string
+	Detail       string
+	Meaning      string
+	Reason       string
+	Weakness     string
+	PromptID     int64
+	Tokens       int64
+	SecondScore  *float64
 }
 
 func (d *DB) InsertDomains(ctx context.Context, inputs []InsertInput) (InsertResult, error) {
@@ -69,6 +76,10 @@ func (d *DB) InsertDomains(ctx context.Context, inputs []InsertInput) (InsertRes
 			return result, fmt.Errorf("写入域名 %s 失败: %w", in.Full, err)
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO queue(domain_id, action, created_at) VALUES(?, 'scan', ?)`, id, now); err != nil {
+			return result, err
+		}
+		// New domains are scored before any paid registration lookup.
+		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO queue(domain_id, action, created_at) VALUES(?, 'score', ?)`, id, now); err != nil {
 			return result, err
 		}
 		result.Inserted++
@@ -120,9 +131,14 @@ func (d *DB) MarkScored(ctx context.Context, id int64, result ScoreResult) error
 	defer tx.Rollback()
 	now := Now()
 	_, err = tx.ExecContext(ctx, `UPDATE domains SET score=?, second_score=?, meaning=?, reason=?,
-		weakness=?, scored_at=?, score_prompt_id=?, score_stale=0, tokens=tokens+? WHERE id=?`,
+		weakness=?, scored_at=?, score_prompt_id=?, score_stale=0, tokens=tokens+?,
+		score_initial=?, score_review=?, score_confidence=?, score_qualified=COALESCE(?,1),
+		score_review_passed=COALESCE(?,0), score_rule_version=?, score_detail=?
+		WHERE id=?`,
 		result.Score, result.SecondScore, result.Meaning, result.Reason, result.Weakness,
-		now, result.PromptID, result.Tokens, id)
+		now, result.PromptID, result.Tokens,
+		result.InitialScore, result.ReviewScore, result.Confidence, result.Qualified,
+		result.ReviewPassed, result.RuleVersion, result.Detail, id)
 	if err != nil {
 		return fmt.Errorf("保存评分失败: %w", err)
 	}
@@ -157,11 +173,12 @@ func (d *DB) RequeueScores(ctx context.Context, ids []int64) error {
 	now := Now()
 	for _, id := range ids {
 		if _, err := tx.ExecContext(ctx, `UPDATE domains SET score=NULL, second_score=NULL, meaning='',
-			reason='', weakness='', scored_at=NULL, score_stale=0 WHERE id=? AND status IN ('available','premium')`, id); err != nil {
+			reason='', weakness='', scored_at=NULL, score_stale=0
+			WHERE id=?`, id); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO queue(domain_id, action, created_at)
-			SELECT id, 'score', ? FROM domains WHERE id=? AND registrable=1`, now, id); err != nil {
+			SELECT id, 'score', ? FROM domains WHERE id=?`, now, id); err != nil {
 			return err
 		}
 	}
@@ -190,6 +207,31 @@ func (d *DB) requeue(ctx context.Context, ids []int64, action string) error {
 	return tx.Commit()
 }
 
+// RequeueFailedChecks puts failed/unknown domains back into the scan queue so
+// the explicit "start detection" action can retry a failed batch.
+func (d *DB) RequeueFailedChecks(ctx context.Context) (int64, error) {
+	tx, err := d.sql.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	res, err := tx.ExecContext(ctx, `UPDATE domains SET status='pending', registrable=0,
+		checked_at=NULL, check_message='', last_error='' WHERE status IN ('failed','unknown')`)
+	if err != nil {
+		return 0, err
+	}
+	affected, _ := res.RowsAffected()
+	now := Now()
+	if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO queue(domain_id, action, created_at)
+		SELECT id, 'scan', ? FROM domains WHERE status='pending'`, now); err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return affected, nil
+}
+
 func (d *DB) RebuildQueues(ctx context.Context) error {
 	now := Now()
 	if _, err := d.sql.ExecContext(ctx, `INSERT OR IGNORE INTO queue(domain_id, action, created_at)
@@ -197,7 +239,7 @@ func (d *DB) RebuildQueues(ctx context.Context) error {
 		return err
 	}
 	_, err := d.sql.ExecContext(ctx, `INSERT OR IGNORE INTO queue(domain_id, action, created_at)
-		SELECT id, 'score', ? FROM domains WHERE registrable=1 AND score IS NULL`, now)
+		SELECT id, 'score', ? FROM domains WHERE score IS NULL`, now)
 	return err
 }
 

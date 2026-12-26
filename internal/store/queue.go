@@ -6,14 +6,26 @@ import (
 )
 
 func (d *DB) PendingForScan(ctx context.Context, limit int) ([]Domain, error) {
+	return d.PendingForScanAbove(ctx, limit, 0)
+}
+
+// PendingForScanAbove only returns pending domains whose existing score is at
+// least minScore. A positive threshold excludes unscored domains.
+func (d *DB) PendingForScanAbove(ctx context.Context, limit int, minScore float64) ([]Domain, error) {
 	if limit <= 0 {
 		limit = 50
 	}
 	query := "SELECT " + prefixedDomainColumns("d") + ` FROM queue q
 		JOIN domains d ON d.id=q.domain_id
-		WHERE q.action='scan' AND d.status='pending'
-		ORDER BY q.id ASC LIMIT ?`
-	rows, err := d.sql.QueryContext(ctx, query, limit)
+		WHERE q.action='scan' AND d.status='pending'`
+	args := []any{}
+	if minScore > 0 {
+		query += " AND d.score >= ?"
+		args = append(args, minScore)
+	}
+	query += " ORDER BY q.id ASC LIMIT ?"
+	args = append(args, limit)
+	rows, err := d.sql.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("读取待扫描队列失败: %w", err)
 	}
@@ -27,7 +39,7 @@ func (d *DB) PendingForScore(ctx context.Context, limit int) ([]Domain, error) {
 	}
 	query := "SELECT " + prefixedDomainColumns("d") + ` FROM queue q
 		JOIN domains d ON d.id=q.domain_id
-		WHERE q.action='score' AND d.registrable=1 AND d.score IS NULL
+		WHERE q.action='score' AND d.score IS NULL
 		ORDER BY q.id ASC LIMIT ?`
 	rows, err := d.sql.QueryContext(ctx, query, limit)
 	if err != nil {

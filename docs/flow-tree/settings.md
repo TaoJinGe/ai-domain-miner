@@ -8,12 +8,12 @@
 - 前端文件：`frontend/src/components/SettingsDialog.vue`、`.../settings/*.vue`、`App.vue`
 - 前端函数或事件：`openSettings`、`save`、`Service.SaveSettings`
 - API/后端入口：Wails binding `Service.SaveSettings(SettingsInput)`
-- 后端核心文件：`internal/app/service.go`、`internal/config/store.go`、`internal/app/tray.go`
-- 状态变化：设置更新；AI/阿里云设置有变化且任务运行中 → 自动暂停；autoCheckUpdates 同步到更新管理器
-- 数据影响：settings.json（非敏感设置）；系统凭据（仅当输入新密钥）
-- 关联功能：SETTINGS_TEST_AI_001、SETTINGS_TEST_ALIYUN_001、AUTOSTART_001、SETTINGS_PROMPT_AUTOSAVE_001、UPDATE_CHECK_001
+- 后端核心文件：`internal/app/service_settings.go`、`internal/config/store.go`、`internal/app/tray.go`、`internal/app/window_bounds.go`
+- 状态变化：设置更新；保存后设置窗口保持打开，可继续获取模型/测试连接；AI/阿里云设置有变化且任务运行中 → 自动暂停；autoCheckUpdates 同步到更新管理器；startupWindow 下次启动生效，选择 last 时记录当前窗口边界
+- 数据影响：settings.json（非敏感设置，含 startupWindow/windowBounds）；系统凭据（仅当输入新密钥）
+- 关联功能：SETTINGS_TEST_AI_001、SETTINGS_TEST_ALIYUN_001、AUTOSTART_001、STARTUP_WINDOW_001、SETTINGS_PROMPT_AUTOSAVE_001、UPDATE_CHECK_001
 - 风险等级：中（错误配置影响 API 调用）
-- 验证方式：修改主题/休眠/模型/限制后保存；重新打开保持；密钥不以明文出现在 settings.json
+- 验证方式：修改主题/休眠/启动窗口/模型/限制后保存；保存后窗口不关闭；重新打开保持；密钥不以明文出现在 settings.json
 
 ## FLOW_ID：SETTINGS_TEST_AI_001
 
@@ -28,7 +28,7 @@
 - 状态变化：检测到的模型写入草稿；模型为空或 MiniMax M2.x 已下线时自动选择当前模型；生成/评分模型失效时清空并跟随默认模型
 - 关联功能：SETTINGS_SAVE_001
 - 风险等级：低
-- 验证方式：错误 Key 显示认证失败；mock server 返回 OK 时显示成功
+- 验证方式：错误 Key 显示认证失败；mock server 返回 OK 时显示成功；MiniMax M3.x 仅返回 reasoning_content、最终 content 为空时仍判定连接成功
 
 ## FLOW_ID：SETTINGS_TEST_ALIYUN_001
 
@@ -90,6 +90,21 @@
 - 风险等级：低（固定官方域名，不接受前端传入任意 URL）
 - 验证方式：点击两个按钮分别打开阿里云 AccessKey 管理页和 CheckDomain 文档；无网络/浏览器异常时显示错误提示
 
+## FLOW_ID：SETTINGS_LOG_EXPORT_001
+
+- 功能名称：导出诊断日志
+- 入口页面：设置 → 数据管理
+- 触发点：点击「导出日志」并选择保存路径
+- 前端文件：`frontend/src/components/settings/DataSettings.vue`
+- 前端函数或事件：`exportLogs` → `Service.ExportLogs`
+- API/后端入口：Wails binding `Service.ExportLogs()`
+- 后端核心文件：`internal/app/service_logs.go`、`internal/logging/logger.go`
+- 数据影响：不保存设置；写出用户选择的 ZIP，包含滚动日志和 diagnostics.txt
+- 状态变化：无任务状态变化
+- 关联功能：SETTINGS_TEST_AI_001、SETTINGS_SAVE_001
+- 风险等级：低；日志脱敏，禁止包含 API Key、阿里云 Secret、提示词全文或数据库内容
+- 验证方式：导出 ZIP 可解压；包含 app.log 与 diagnostics.txt；日志含 AI 请求开始/结束/错误、模型与耗时；不出现 Key
+
 ## FLOW_ID：AUTOSTART_001
 
 - 功能名称：开机启动与静默启动配置
@@ -98,9 +113,9 @@
 - 前端文件：`frontend/src/components/settings/GeneralSettings.vue`
 - 前端函数或事件：`v-model` → `Service.SaveSettings`
 - API/后端入口：Wails binding `Service.SaveSettings`
-- 后端核心文件：`internal/app/service.go`、`internal/app/tray.go`、Wails AutostartManager
+- 后端核心文件：`internal/app/service_settings.go`、`internal/app/tray.go`、Wails AutostartManager
 - 数据影响：settings.json；Windows HKCU Run / macOS 登录项（由 Wails 实现）
-- 状态变化：启用时参数 `--silent`（若静默）；关闭时删除注册项
-- 关联功能：APP_SINGLE_INSTANCE_001、SETTINGS_SAVE_001
+- 状态变化：启用时参数 `--silent`（若静默）；关闭时删除注册项；静默启动与 startupWindow=tray 都不创建主窗口
+- 关联功能：APP_SINGLE_INSTANCE_001、SETTINGS_SAVE_001、STARTUP_WINDOW_001
 - 风险等级：中（系统启动项）
 - 验证方式：启用后查 `HKCU\...\Run\AIDomainMiner` 含 `--silent`；关闭后删除；开机启动不自动开始挖掘

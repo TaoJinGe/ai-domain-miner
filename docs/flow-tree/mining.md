@@ -2,33 +2,63 @@
 
 ## FLOW_ID：MINER_START_001
 
-- 功能名称：开始自动挖掘
+- 功能名称：开始自动挖掘 / 开始生成 / 开始检测
 - 入口页面：主界面提示词面板
-- 触发点：点击「开始挖掘」或 Ctrl+Enter
+- 触发点：点击「开始挖掘」「开始生成」「开始检测」或 Ctrl+Enter（自动挖掘）
 - 前端文件：`frontend/src/components/PromptPanel.vue`、`frontend/src/App.vue`
-- 前端函数或事件：`startMining` → `Service.StartMining`
-- API/后端入口：Wails binding `Service.StartMining(prompt)`
-- 后端核心文件：`internal/app/service.go`、`internal/miner/engine_lifecycle.go`
+- 前端函数或事件：`startMining`、`startGenerating`、`startScanning` → 对应 Service 方法
+- API/后端入口：Wails binding `Service.StartMining`、`Service.StartGenerating`、`Service.StartScanning`
+- 后端核心文件：`internal/app/service.go`、`internal/miner/engine_lifecycle.go`、`engine_scan_lifecycle.go`
 - 数据影响：prompts、domains、queue、app_state、ai_usage
-- 状态变化：idle/paused/stopped → running；清空本次计数（Start）；激活提示词版本并重算 stale
+- 状态变化：idle/paused/stopped → running；mode 为 mining/generate/scan；Start 清空本次计数，检测模式只处理待查询/失败域名
 - 关联功能：MINER_LOOP_001、SETTINGS_PROMPT_AUTOSAVE_001、TRAY_SLEEP_001
 - 风险等级：高（开始产生 AI/阿里云费用）
-- 验证方式：输入提示词点击开始，观察状态从生成→查询→评分，统计与表格增长；无 Key 时提示错误
+- 验证方式：三个开始按钮互斥；对应关闭按钮只关闭当前模式；生成模式不调用阿里云；检测模式不调用 AI；无 Key/无阿里云凭据时给出明确错误
+
+## FLOW_ID：MINER_GENERATE_ONLY_001
+
+- 功能名称：仅持续生成域名
+- 入口页面：主界面提示词面板
+- 触发点：点击「开始生成」
+- 前端文件：`frontend/src/components/PromptPanel.vue`、`App.vue`
+- 前端函数或事件：`startGenerating` → `Service.StartGenerating`
+- API/后端入口：Wails binding `Service.StartGenerating(prompt)`
+- 后端核心文件：`internal/miner/engine_loop.go`、`generate.go`、`generate_stream.go`
+- 数据影响：domains、ai_usage；新域名为 pending，不自动查询
+- 状态变化：mode=generate，phase=generating；持续生成直到「关闭生成」
+- 关联功能：MINER_START_001、MINER_LOOP_001、DOMAIN_LIST_001
+- 风险等级：中（只消耗 AI Token）
+- 验证方式：生成时表格逐条出现；扫描数不增长；关闭后停止 AI 请求
+
+## FLOW_ID：MINER_SCAN_ONLY_001
+
+- 功能名称：仅检测待查询域名
+- 入口页面：主界面提示词面板
+- 触发点：点击「开始检测」
+- 前端文件：`frontend/src/components/PromptPanel.vue`、`App.vue`
+- 前端函数或事件：`startScanning` → `Service.StartScanning`
+- API/后端入口：Wails binding `Service.StartScanning()`
+- 后端核心文件：`internal/miner/engine_scan_lifecycle.go`、`engine_loop.go`、`scan.go`
+- 数据影响：domains/queue；启动时把 failed/unknown 重新入队
+- 状态变化：mode=scan，phase=querying；没有待查询域名时保持运行并轮询；关闭后停止
+- 关联功能：MINER_START_001、MINER_LOOP_001、DOMAIN_LIST_001
+- 风险等级：中（只消耗阿里云查询额度）
+- 验证方式：生成停止后可单独检测；失败/未知域名可重试；不调用 AI
 
 ## FLOW_ID：MINER_LOOP_001
 
-- 功能名称：自动生成→查询→评分循环
+- 功能名称：自动生成→评分→查询循环
 - 入口页面：无（后台自动）
 - 触发点：`Engine.loop`
 - 前端文件：`frontend/src/App.vue`（监听 miner:update）
 - 前端函数或事件：`Events.On(miner:update)`
 - API/后端入口：无 HTTP；Wails 事件 `miner:update`
-- 后端核心文件：`internal/miner/engine_loop.go`、`generate.go`、`scan.go`、`score.go`
-- 数据影响：domains、queue、ai_usage、app_state
-- 状态变化：phase 在 generating/querying/scoring/waiting 间切换；达到限制自动 paused
+- 后端核心文件：`internal/miner/engine_loop.go`、`generate.go`、`generate_stream.go`、`score.go`、`scan.go`、`internal/ai/stream.go`
+- 数据影响：domains、queue、ai_usage、app_state；流式生成每完成一个域名即写入并发布事件
+- 状态变化：phase 依次 generating → scoring → querying → waiting；开始挖掘时先把 failed/unknown 重新入队，优先补做未评分和待检测域名，遗留清空后才生成新域名；仅分数 ≥ 质量分界的域名进入阿里云检测；连续失败自动暂停；手动「域名AI打分」按当前分类全量分批评分，完成即停
 - 关联功能：MINER_START_001、MINER_PAUSE_001、DOMAIN_LIST_001
 - 风险等级：高（Token/查询额度）
-- 验证方式：`go test ./internal/miner`；模拟模式下观察 10 个域名生成、查询、评分与去重
+- 验证方式：`go test ./internal/miner`；模拟模式下观察生成→打分→仅高分检测；已注册域名不进入 AI打分；低分不调用阿里云
 
 ## FLOW_ID：MINER_PAUSE_001
 

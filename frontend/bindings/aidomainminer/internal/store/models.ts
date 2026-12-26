@@ -34,6 +34,7 @@ export interface DomainQuery {
     "status": string;
     "minScore": number | null;
     "maxScore": number | null;
+    "qualityScore": number;
     "minLen": number;
     "maxLen": number;
     "sortBy": string;
@@ -66,9 +67,19 @@ export interface Stats {
     "unscored": number;
     "scored": number;
     "highScore": number;
+    "high8": number;
+    "low8": number;
     "failed": number;
     "reserved": number;
     "premium": number;
     "tokens": number;
     "records": number;
+}
+
+export interface TabCounts {
+    "query": number;
+    "available": number;
+    "unavailable": number;
+    "unscored": number;
+    "low": number;
 }

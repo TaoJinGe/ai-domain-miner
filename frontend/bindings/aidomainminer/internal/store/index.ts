@@ -6,5 +6,6 @@ export type {
     DomainQuery,
     Page,
     Prompt,
-    Stats
+    Stats,
+    TabCounts
 } from "./models.js";

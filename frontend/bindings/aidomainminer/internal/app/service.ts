@@ -42,6 +42,14 @@ export function CloseWindow(): $CancellablePromise<void> {
     return $Call.ByID(2506587321);
 }
 
+/**
+ * CopyCategoryDomains copies every domain in the current category and filters
+ * as a single newline-separated column. Nothing else is added.
+ */
+export function CopyCategoryDomains(query: store$0.DomainQuery): $CancellablePromise<number> {
+    return $Call.ByID(2632110719, query);
+}
+
 export function CopyText(text: string): $CancellablePromise<void> {
     return $Call.ByID(1111032721, text);
 }
@@ -58,6 +66,14 @@ export function ExportDomains(req: $models.ExportRequest): $CancellablePromise<$
     return $Call.ByID(2995459746, req);
 }
 
+/**
+ * ExportLogs writes a ZIP with the rolling app log and a redacted diagnostic
+ * summary. It never includes API keys, Aliyun secrets or the prompt text.
+ */
+export function ExportLogs(): $CancellablePromise<string> {
+    return $Call.ByID(1388967346);
+}
+
 export function GetBootstrap(): $CancellablePromise<$models.Bootstrap> {
     return $Call.ByID(1308437377);
 }
@@ -72,6 +88,10 @@ export function GetPromptHistory(): $CancellablePromise<store$0.Prompt[] | null>
 
 export function GetStats(): $CancellablePromise<store$0.Stats> {
     return $Call.ByID(3100590068);
+}
+
+export function GetTabCounts(quality: number): $CancellablePromise<store$0.TabCounts> {
+    return $Call.ByID(3698139784, quality);
 }
 
 export function GetUpdateStatus(): $CancellablePromise<update$0.Status> {
@@ -130,8 +150,24 @@ export function RefreshData(): $CancellablePromise<void> {
     return $Call.ByID(2728396758);
 }
 
+/**
+ * RequeryAllDomains requeues every stored domain for an explicit duplicate
+ * detection. The normal "start detection" action only scans pending domains.
+ */
+export function RequeryAllDomains(): $CancellablePromise<number> {
+    return $Call.ByID(4269079630);
+}
+
 export function RequeryDomains(ids: number[] | null): $CancellablePromise<void> {
     return $Call.ByID(3003559827, ids);
+}
+
+/**
+ * RescoreAllAvailable scores every domain that does not have a score yet.
+ * Scoring can happen before detection; registrability is not required.
+ */
+export function RescoreAllAvailable(): $CancellablePromise<number> {
+    return $Call.ByID(15794018);
 }
 
 export function RescoreDomains(ids: number[] | null): $CancellablePromise<void> {
@@ -154,20 +190,67 @@ export function SavePrompt(prompt: string): $CancellablePromise<void> {
     return $Call.ByID(3167719316, prompt);
 }
 
+/**
+ * SaveSettings persists the settings draft. Window placement is merged from
+ * the running app so an old draft cannot overwrite tracked bounds.
+ */
 export function SaveSettings(input: $models.SettingsInput): $CancellablePromise<config$0.Settings> {
     return $Call.ByID(3975277915, input);
+}
+
+/**
+ * ScoreCategoryIDs lists every domain in the current category that still needs
+ * scoring, so the UI can walk the whole category in batches instead of one page.
+ */
+export function ScoreCategoryIDs(tab: string, quality: number): $CancellablePromise<number[] | null> {
+    return $Call.ByID(1140456935, tab, quality);
+}
+
+/**
+ * SetQualityScore persists the score threshold used to decide which domains
+ * are worth a paid registration lookup. It is shared by the table filters and
+ * the mining loop.
+ */
+export function SetQualityScore(value: number): $CancellablePromise<number> {
+    return $Call.ByID(1063827880, value);
 }
 
 export function ShowMainWindow(): $CancellablePromise<void> {
     return $Call.ByID(1513750031);
 }
 
+export function StartGenerating(prompt: string): $CancellablePromise<void> {
+    return $Call.ByID(3972691177, prompt);
+}
+
 export function StartMining(prompt: string): $CancellablePromise<void> {
     return $Call.ByID(4159101661, prompt);
 }
 
+export function StartScanning(): $CancellablePromise<void> {
+    return $Call.ByID(1298246922);
+}
+
+export function StartScanningAbove(minScore: number): $CancellablePromise<void> {
+    return $Call.ByID(3941445035, minScore);
+}
+
+/**
+ * StartScanningCategory re-queues the still-unchecked domains of the current
+ * category and runs the lookup loop until the queue is empty, then stops.
+ * Domains that already produced a result keep it, so an interrupted run simply
+ * continues with the remaining ones next time.
+ */
+export function StartScanningCategory(query: store$0.DomainQuery): $CancellablePromise<number> {
+    return $Call.ByID(4198612002, query);
+}
+
 export function StopMining(): $CancellablePromise<void> {
     return $Call.ByID(3620818163);
+}
+
+export function StopScoring(): $CancellablePromise<void> {
+    return $Call.ByID(4075501152);
 }
 
 export function TestAI(input: $models.SettingsInput): $CancellablePromise<void> {

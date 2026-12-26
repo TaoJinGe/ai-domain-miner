@@ -16,7 +16,6 @@ import AppTitleBar from "./components/AppTitleBar.vue";
 import PromptPanel from "./components/PromptPanel.vue";
 import ResultsPanel from "./components/ResultsPanel.vue";
 import SettingsDialog from "./components/SettingsDialog.vue";
-import StatsBar from "./components/StatsBar.vue";
 import StatusBar from "./components/StatusBar.vue";
 import ToastHost from "./components/ToastHost.vue";
 import BaseIcon from "./components/BaseIcon.vue";
@@ -55,6 +54,10 @@ async function loadBootstrap(applyPrompt = false) {
   try {
     const data = await Service.GetBootstrap();
     bootstrap.value = data;
+    const quality = data.settings.ai?.qualityScore;
+    if (typeof quality === "number" && quality > 0) {
+      window.localStorage.setItem("qualityScore", String(quality));
+    }
     state.value = data.state;
     stats.value = data.stats;
     statsKey.value = new Date().toISOString();
@@ -164,18 +167,23 @@ async function startMining() {
   }
 }
 
-async function pauseMining() {
+async function startGenerating() {
+  if (!prompt.value.trim()) {
+    pushToast("请先输入生成要求", "warning");
+    return;
+  }
   try {
-    await Service.PauseMining();
+    await Service.StartGenerating(prompt.value);
+    lastErrorShown = "";
     await syncState();
   } catch (error) {
     pushToast(errorText(error), "error");
   }
 }
 
-async function resumeMining() {
+async function startScanning() {
   try {
-    await Service.ResumeMining();
+    await Service.StartScanning();
     lastErrorShown = "";
     await syncState();
   } catch (error) {
@@ -240,12 +248,11 @@ function errorText(error: unknown): string {
           :state="state"
           :autosave="autosave"
           @start="startMining"
-          @pause="pauseMining"
-          @resume="resumeMining"
+          @start-generating="startGenerating"
+          @start-scanning="startScanning"
           @stop="stopMining"
         />
-        <StatsBar :stats="stats" :state="state" />
-        <ResultsPanel :stats="stats" :refresh-key="statsKey" @toast="pushToast" />
+        <ResultsPanel :stats="stats" :state="state" :refresh-key="statsKey" @toast="pushToast" />
       </main>
       <StatusBar :bootstrap="bootstrap" :state="state" :stats="stats" />
     </template>

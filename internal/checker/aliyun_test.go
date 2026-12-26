@@ -26,9 +26,24 @@ func TestMapAliyunResponse(t *testing.T) {
 	if got := mapAliyunResponse(response("0", "Reserved", "false")); got.Status != StatusReserved || got.Registrable {
 		t.Fatalf("reserved: %+v", got)
 	}
-	unknown := mapAliyunResponse(response("0", "", "false"))
-	if unknown.Status != StatusUnknown || unknown.Registrable {
-		t.Fatalf("unknown must not be treated as unavailable: %+v", unknown)
+	unavailable := mapAliyunResponse(response("0", "", "false"))
+	if unavailable.Status != StatusRegistered || unavailable.Registrable {
+		t.Fatalf("Avail=0 must be unavailable: %+v", unavailable)
+	}
+	if got := mapAliyunResponse(response("3", "", "false")); got.Status != StatusReserved {
+		t.Fatalf("pre-registration: %+v", got)
+	}
+	if got := mapAliyunResponse(response("4", "", "false")); got.Status != StatusReserved {
+		t.Fatalf("deletable reservation: %+v", got)
+	}
+	if got := mapAliyunResponse(response("-1", "error", "false")); got.Status != StatusFailed || got.Error == "" {
+		t.Fatalf("abnormal status: %+v", got)
+	}
+	if got := mapAliyunResponse(response("-2", "", "false")); got.Status != StatusReserved {
+		t.Fatalf("suspended: %+v", got)
+	}
+	if got := mapAliyunResponse(response("-3", "", "false")); got.Status != StatusReserved {
+		t.Fatalf("blacklist: %+v", got)
 	}
 	if got := mapAliyunResponse(nil); got.Status != StatusUnknown {
 		t.Fatalf("nil response: %+v", got)

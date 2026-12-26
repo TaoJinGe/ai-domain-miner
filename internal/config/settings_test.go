@@ -99,7 +99,7 @@ func TestStorePersists(t *testing.T) {
 	}
 	_, err = store.Update(func(s *Settings) error {
 		s.Theme = ThemeDark
-		s.AI.GeneratePerRound = 123
+		s.AI.GeneratePerRound = 40
 		return nil
 	})
 	if err != nil {
@@ -110,7 +110,7 @@ func TestStorePersists(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := reloaded.Get()
-	if got.Theme != ThemeDark || got.AI.GeneratePerRound != 123 {
+	if got.Theme != ThemeDark || got.AI.GeneratePerRound != 40 {
 		t.Fatalf("reload failed: %+v", got)
 	}
 	if got.Aliyun.AccessSecret != "" {

@@ -35,6 +35,8 @@ type Settings struct {
 	SilentStartup    bool           `json:"silentStartup"`
 	CloseBehavior    string         `json:"closeBehavior"`
 	MinimizeBehavior string         `json:"minimizeBehavior"`
+	StartupWindow    string         `json:"startupWindow"`
+	WindowBounds     WindowBounds   `json:"windowBounds"`
 	TrayMode         string         `json:"trayMode"`
 	TraySleepMinutes int            `json:"traySleepMinutes"`
 	DatabasePath     string         `json:"databasePath"`
@@ -70,6 +72,7 @@ type AISettings struct {
 	Concurrency          int      `json:"concurrency"`
 	ReviewHighScores     bool     `json:"reviewHighScores"`
 	ReviewThreshold      float64  `json:"reviewThreshold"`
+	QualityScore         float64  `json:"qualityScore"`
 	CustomGeneratePrompt string   `json:"customGeneratePrompt"`
 	CustomScorePrompt    string   `json:"customScorePrompt"`
 	MinPrefixLen         int      `json:"minPrefixLen"`
@@ -94,6 +97,7 @@ func Defaults() Settings {
 		AutoCheckUpdates: true,
 		CloseBehavior:    CloseToTray,
 		MinimizeBehavior: MinimizeTaskbar,
+		StartupWindow:    StartupNormal,
 		TrayMode:         TrayDelayedStop,
 		TraySleepMinutes: 5,
 		Aliyun: AliyunSettings{
@@ -110,10 +114,12 @@ func Defaults() Settings {
 			Temperature:      0.7,
 			MaxTokens:        8192,
 			TimeoutSec:       90,
-			GeneratePerRound: 200,
+			GeneratePerRound: 40,
 			ScorePerRound:    40,
 			Concurrency:      3,
+			ReviewHighScores: true,
 			ReviewThreshold:  9.0,
+			QualityScore:     8.0,
 			MinPrefixLen:     2,
 			MaxPrefixLen:     15,
 			Suffixes:         []string{".com"},
@@ -139,6 +145,7 @@ func (s *Settings) Normalize() error {
 	if s.MinimizeBehavior != MinimizeTray {
 		s.MinimizeBehavior = MinimizeTaskbar
 	}
+	s.normalizeStartupWindow()
 	switch s.TrayMode {
 	case TrayContinue, TrayPause, TrayDelayedStop:
 	default:
@@ -189,10 +196,14 @@ func (s *Settings) Normalize() error {
 	ai.Temperature = clampFloat(ai.Temperature, 0, 2)
 	ai.MaxTokens = clampInt(ai.MaxTokens, 256, 32000)
 	ai.TimeoutSec = clampInt(ai.TimeoutSec, 10, 600)
-	ai.GeneratePerRound = clampInt(ai.GeneratePerRound, 10, 500)
+	ai.GeneratePerRound = clampInt(ai.GeneratePerRound, 10, 40)
 	ai.ScorePerRound = clampInt(ai.ScorePerRound, 1, 100)
 	ai.Concurrency = clampInt(ai.Concurrency, 1, 16)
 	ai.ReviewThreshold = clampFloat(ai.ReviewThreshold, 0, 10)
+	if ai.QualityScore <= 0 {
+		ai.QualityScore = 8
+	}
+	ai.QualityScore = clampFloat(ai.QualityScore, 5, 10)
 	ai.MinPrefixLen = clampInt(ai.MinPrefixLen, 1, 63)
 	ai.MaxPrefixLen = clampInt(ai.MaxPrefixLen, ai.MinPrefixLen, 63)
 	ai.Suffixes = normalizeSuffixes(ai.Suffixes)
@@ -281,26 +292,6 @@ func normalizeSuffixes(in []string) []string {
 		}
 	}
 	return out
-}
-
-func clampInt(v, lo, hi int) int {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
-}
-
-func clampFloat(v, lo, hi float64) float64 {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }
 
 func (s Settings) Summary() string {

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"aidomainminer/internal/config"
+	"aidomainminer/internal/logging"
 )
 
 const maxResponseBytes = 4 << 20
@@ -48,10 +49,12 @@ func (c *Client) Close() {
 }
 
 type chatRequest struct {
-	Model       string        `json:"model"`
-	Messages    []chatMessage `json:"messages"`
-	Temperature float64       `json:"temperature"`
-	MaxTokens   int           `json:"max_tokens"`
+	Model           string        `json:"model"`
+	Messages        []chatMessage `json:"messages"`
+	Temperature     float64       `json:"temperature"`
+	MaxTokens       int           `json:"max_tokens"`
+	Stream          bool          `json:"stream,omitempty"`
+	ReasoningEffort string        `json:"reasoning_effort,omitempty"`
 }
 
 type chatMessage struct {
@@ -80,6 +83,7 @@ func (c *Client) chat(ctx context.Context, model, system, user string, maxTokens
 	if strings.TrimSpace(c.apiKey) == "" {
 		return "", Usage{}, newError(401, "missing_key", "尚未配置 AI API Key，请在设置中填写")
 	}
+	logging.Infof("ai.chat start model=%s max_tokens=%d", model, maxTokens)
 	body, err := json.Marshal(chatRequest{
 		Model: model,
 		Messages: []chatMessage{
@@ -102,6 +106,7 @@ func (c *Client) chat(ctx context.Context, model, system, user string, maxTokens
 			case <-time.After(backoff(attempt - 1)):
 			}
 		}
+		started := time.Now()
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 		if err != nil {
 			return "", Usage{}, err
@@ -111,8 +116,10 @@ func (c *Client) chat(ctx context.Context, model, system, user string, maxTokens
 		resp, err := c.http.Do(req)
 		if err != nil {
 			if ctx.Err() != nil {
+				logging.Warnf("ai.chat canceled model=%s elapsed=%s", model, time.Since(started))
 				return "", Usage{}, ctx.Err()
 			}
+			logging.Errorf("ai.chat network error model=%s elapsed=%s err=%v", model, time.Since(started), err)
 			lastErr = &Error{Message: friendlyNetError(err), Retryable: true}
 			continue
 		}
@@ -124,6 +131,8 @@ func (c *Client) chat(ctx context.Context, model, system, user string, maxTokens
 		}
 		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 			apiErr := parseAPIError(resp.StatusCode, payload)
+			logging.Errorf("ai.chat http error model=%s status=%d elapsed=%s err=%v", model,
+				resp.StatusCode, time.Since(started), apiErr)
 			if apiErr.Retryable && attempt < 2 {
 				lastErr = apiErr
 				continue
@@ -142,8 +151,11 @@ func (c *Client) chat(ctx context.Context, model, system, user string, maxTokens
 		}
 		content := strings.TrimSpace(parsed.Choices[0].Message.Content)
 		if content == "" {
+			logging.Warnf("ai.chat empty content model=%s elapsed=%s", model, time.Since(started))
 			return "", Usage{}, newError(resp.StatusCode, "empty", "AI 返回内容为空")
 		}
+		logging.Infof("ai.chat done model=%s elapsed=%s prompt_tokens=%d completion_tokens=%d",
+			model, time.Since(started), parsed.Usage.PromptTokens, parsed.Usage.CompletionTokens)
 		return content, Usage{PromptTokens: parsed.Usage.PromptTokens, CompletionTokens: parsed.Usage.CompletionTokens}, nil
 	}
 	if lastErr == nil {
@@ -185,6 +197,57 @@ func friendlyNetError(err error) string {
 }
 
 func (c *Client) Test(ctx context.Context) error {
-	_, _, err := c.chat(ctx, c.cfg.GenerateModelName(), "You are a connection test. Reply with the single word OK.", "ping", 8)
-	return err
+	if strings.TrimSpace(c.apiKey) == "" {
+		return newError(401, "missing_key", "尚未配置 AI API Key，请在设置中填写")
+	}
+	logging.Infof("ai.test start model=%s", c.cfg.GenerateModelName())
+	started := time.Now()
+	body, err := json.Marshal(chatRequest{
+		Model: c.cfg.GenerateModelName(),
+		Messages: []chatMessage{
+			{Role: "system", Content: "You are a connection test. Reply with OK."},
+			{Role: "user", Content: "ping"},
+		},
+		Temperature: c.cfg.Temperature,
+		MaxTokens:   256,
+	})
+	if err != nil {
+		return err
+	}
+	endpoint := strings.TrimRight(c.cfg.BaseURL, "/") + "/chat/completions"
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+c.apiKey)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return &Error{Message: friendlyNetError(err), Retryable: true}
+	}
+	defer resp.Body.Close()
+	payload, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
+	if err != nil {
+		return newError(resp.StatusCode, "read", "读取 AI 响应失败")
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return parseAPIError(resp.StatusCode, payload)
+	}
+	var parsed chatResponse
+	if err := json.Unmarshal(payload, &parsed); err != nil {
+		return newError(resp.StatusCode, "bad_json", "AI 返回了无法解析的响应")
+	}
+	if parsed.Error != nil {
+		return newError(resp.StatusCode, "api_error", parsed.Error.Message)
+	}
+	if len(parsed.Choices) == 0 {
+		return newError(resp.StatusCode, "empty", "AI 未返回任何内容")
+	}
+	logging.Infof("ai.test done model=%s elapsed=%s", c.cfg.GenerateModelName(), time.Since(started))
+	// MiniMax M3.x counts reasoning tokens against max_tokens; a successful
+	// response with empty final content still proves the connection works.
+	return nil
 }

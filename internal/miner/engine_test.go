@@ -18,11 +18,13 @@ type fakeAI struct {
 	mu         sync.Mutex
 	generated  int
 	scoreCalls int
+	events     []string
 }
 
 func (f *fakeAI) Generate(_ context.Context, req ai.GenerateRequest) ([]ai.DomainCandidate, ai.Usage, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.events = append(f.events, "generate")
 	items := make([]ai.DomainCandidate, 0, req.Count)
 	for i := 0; i < req.Count; i++ {
 		n := f.generated
@@ -35,11 +37,15 @@ func (f *fakeAI) Generate(_ context.Context, req ai.GenerateRequest) ([]ai.Domai
 func (f *fakeAI) Score(_ context.Context, req ai.ScoreRequest) ([]ai.ScoreItem, ai.Usage, error) {
 	f.mu.Lock()
 	f.scoreCalls++
+	f.events = append(f.events, "score")
 	f.mu.Unlock()
 	items := make([]ai.ScoreItem, 0, len(req.Items))
 	for _, item := range req.Items {
 		items = append(items, ai.ScoreItem{
-			Domain: item.Domain, Score: 9.2, Meaning: "测试", Reason: "契合", Weakness: "无",
+			Domain: item.Domain, Score: 9.2, Scored: true,
+			Dimensions: ai.DimensionScores{BusinessFit: 9.2, UserClarity: 9.2, Memorability: 9.2,
+				Language: 9.2, Brevity: 9.2, BrandPotential: 9.2},
+			Meaning: "测试", Reason: "契合", Weakness: "无",
 		})
 	}
 	return items, ai.Usage{PromptTokens: 30, CompletionTokens: 10}, nil
@@ -51,6 +57,15 @@ func (f *fakeAI) calls() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.generated
+}
+
+func (f *fakeAI) firstEvent() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.events) == 0 {
+		return ""
+	}
+	return f.events[0]
 }
 
 func fakeWord(n int) string {
@@ -146,8 +161,9 @@ func TestEngineRunsAndStopsAtScanLimit(t *testing.T) {
 	if stats.Generated != 20 || stats.Scanned != 20 || stats.Available != 20 {
 		t.Fatalf("unexpected stats: %+v", stats)
 	}
-	if stats.Scored != 10 || stats.HighScore != 10 {
-		t.Fatalf("first round scoring expected: %+v", stats)
+	// Mining now scores the batch first, then only scans high-quality names.
+	if stats.Scored != 20 || stats.HighScore != 20 {
+		t.Fatalf("scoring should happen before scanning: %+v", stats)
 	}
 	snap := env.eng.Snapshot()
 	if snap.Tokens <= 0 || !strings.Contains(snap.LastError, "最大扫描数量") {

@@ -57,7 +57,7 @@
 
 | 路径 | 说明 | 影响 |
 | --- | --- | --- |
-| `/frontend/src/components/settings/GeneralSettings.vue` | 主题、关闭/最小化、托盘休眠、开机启动 | 常规设置（FLOW_ID：AUTOSTART_001） |
+| `/frontend/src/components/settings/GeneralSettings.vue` | 主题、启动窗口、关闭/最小化、托盘休眠、开机启动 | 常规设置（FLOW_ID：AUTOSTART_001、STARTUP_WINDOW_001） |
 | `/frontend/src/components/settings/AliyunSettings.vue` | 阿里云 AK/Endpoint/QPS/并发/超时/测试，获取 API 与官方文档 | 查询设置（FLOW_ID：SETTINGS_ALIYUN_HELP_001） |
 | `/frontend/src/components/settings/AISettings.vue` | OpenAI Compatible 配置、模型公司预设、模型建议、Token、评分复核、测试 | AI 设置（FLOW_ID：SETTINGS_AI_PRESET_001） |
 | `/frontend/src/components/settings/GenerationSettings.vue` | 后缀/长度/字符限制、自定义生成/评分提示词 | 生成规则 |
@@ -87,7 +87,7 @@
 | `/build/config.yml` | Wails 产品信息、版本、开发服务器配置 | 构建/安装包 |
 | `/build/Taskfile.yml` | 通用构建、依赖安装、绑定生成、图标生成 | 构建流程 |
 | `/build/windows/Taskfile.yml` | Windows 原生构建、syso、NSIS/MSIX | Windows 构建 |
-| `/build/windows/info.json` | EXE 版本资源（当前 1.0.9） | 文件属性 |
+| `/build/windows/info.json` | EXE 版本资源（当前 1.0.48） | 文件属性 |
 | `/build/windows/wails.exe.manifest` | Windows 清单、DPI、普通权限 | Windows 启动 |
 | `/build/windows/icon.ico` | EXE/安装包图标（由 Logo 生成） | 图标 |
 | `/build/windows/nsis/` | NSIS 安装包脚本（Wails 备用） | 安装包 |
@@ -105,8 +105,12 @@
 | `/tools/release-manifest/` | 生成 SHA256SUMS.txt 与更新包 Ed25519 签名 | 发布 |
 | `/tools/release-notes/` | 从版本说明与实际 Assets 生成中文 Release 页（折叠日志 + 分类下载） | 发布页面 |
 | `/tools/setversion/` | 同步 VERSION、构建元数据与 macOS plist 版本 | 发布 |
-| `/docs/releases/` | 各正式版本的发布说明源文件 | Release 页面内容 |
+| `/docs/releases/` | 各正式版本的发布说明源文件（旧版扁平 `.md`） | Release 页面内容 |
+| `/docs/releases/<tag>/README.md` | 多语言发布说明目录；中文为默认，含 en/es/zh-TW/ja 翻译 | Release 页面内容 |
+| `/docs/todo/` | 未完成开发任务清单；编号唯一，含目标、步骤与验收标准 | 开发流程 |
+| `/docs/todo/completed/` | 已完成任务归档；保留历史，不覆盖同名任务 | 开发流程 |
 | `/README.en.md` | English README | 多语言介绍 |
+| `/README.es.md` | README en español | 多语言介绍 |
 | `/README.ja.md` | 日本語 README | 多语言介绍 |
 | `/README.zh-TW.md` | 繁體中文 README | 多语言介绍 |
 | `/docs/screenshot-main.png` | README 主界面截图 | 文档 |
