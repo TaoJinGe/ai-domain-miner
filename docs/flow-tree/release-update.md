@@ -8,27 +8,27 @@
 - 前端文件：`frontend/src/components/settings/UpdateSettings.vue`、`SettingsDialog.vue`、`frontend/src/api.ts`
 - 前端函数或事件：`check` → `Service.CheckForUpdates`；`Events.On("update:state")`
 - API/后端入口：Wails binding `Service.CheckForUpdates`、`Service.GetUpdateStatus`
-- 后端核心文件：`internal/update/manager.go`、`provider.go`、`constants.go`、`internal/app/controller.go`、`service_update.go`
-- 数据影响：不写业务数据库；只读 settings.autoCheckUpdates；读取公开 GitHub Releases
+- 后端核心文件：`internal/update/manager.go`、`provider.go`、`web_lookup.go`、`constants.go`、`internal/app/controller.go`、`service_update.go`
+- 数据影响：不写业务数据库；只读 settings.autoCheckUpdates；读取 `github.com/<repo>/releases/latest/download/SHA256SUMS.txt`（不走 `api.github.com`，避免每小时 60 次限额）
 - 状态变化：idle/checking → available 或 up-to-date 或 error；不自动下载
 - 关联功能：SETTINGS_SAVE_001、UPDATE_INSTALL_001、UPDATE_MANUAL_DOWNLOAD_001
-- 风险等级：低（只检查，不消耗 AI/阿里云额度；GitHub API 限流）
-- 验证方式：v1.0.0 Release 存在时当前版本显示最新；旧版本显示 latest/notes；错误显示原因
+- 风险等级：低（只检查，不消耗 AI/阿里云额度；不占用 API 配额）
+- 验证方式：v1.0.0 Release 存在时当前版本显示最新；旧版本显示 latest/notes；断网/资产缺失显示明确错误；`AIDM_LIVE_UPDATE=1 go test ./internal/update -run TestLiveLookup`
 
 ## FLOW_ID：UPDATE_INSTALL_001
 
-- 功能名称：应用内下载、校验、替换并重启
-- 入口页面：设置 → 软件更新 →「立即更新」→「重启并完成更新」
-- 触发点：用户确认下载；更新就绪后重启
+- 功能名称：下载安装程序、校验并启动安装向导（Windows）
+- 入口页面：设置 → 软件更新 →「立即更新」→「运行安装程序」
+- 触发点：用户确认下载；下载完成后点击运行安装程序
 - 前端文件：`UpdateSettings.vue`
 - 前端函数或事件：`install` → `Service.DownloadAndInstallUpdate`；`restart` → `Service.RestartToUpdate`
 - API/后端入口：Wails binding `Service.DownloadAndInstallUpdate`、`Service.RestartToUpdate`
-- 后端核心文件：`internal/update/manager.go`、`provider.go`、Wails v3 `pkg/updater`
-- 数据影响：不触碰 SQLite、settings.json、系统凭据；更新包只替换应用可执行文件/应用包
-- 状态变化：downloading → verifying → installing → ready → 进程退出并由 helper 原子替换后重启
-- 关联功能：UPDATE_CHECK_001；失败保留当前可执行版本
-- 风险等级：高（可执行文件替换、权限、签名）
-- 验证方式：旧版本检查 → 下载进度 → SHA-256/Ed25519 通过 → 重启后版本变化 → 数据/密钥仍在；网络中断、坏包、缺签名必须失败且旧版仍可启动
+- 后端核心文件：`internal/update/manager.go`、`provider.go`、`installer.go`、`internal/app/service_update.go`
+- 数据影响：不触碰 SQLite、settings.json、系统凭据；安装程序写到系统临时目录，安装完成后由 Inno 覆盖程序文件，数据目录保留
+- 状态变化：downloading → verifying → ready →「运行安装程序」启动向导 → 本程序退出；非 Windows 或仅压缩包时回退 Wails 替换流程
+- 关联功能：UPDATE_CHECK_001；校验失败删除临时文件并保留当前版本
+- 风险等级：高（可执行文件替换、权限、SmartScreen）
+- 验证方式：旧版本检查 → 下载进度 → 复核 SHA-256/Ed25519 → 安装向导出现 → 向导中关闭本软件后安装完成 → 版本与数据保留；断网、坏包、缺签名必须失败
 
 ## FLOW_ID：UPDATE_MANUAL_DOWNLOAD_001
 

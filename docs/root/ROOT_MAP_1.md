@@ -100,7 +100,10 @@
 | `/internal/update/` | Wails v3 更新管理器、公开 GitHub Releases Provider、Ed25519 验签 | 软件更新（FLOW_ID：UPDATE_CHECK_001、UPDATE_INSTALL_001） |
 | `/internal/update/constants.go` | 源码/发布仓库、发布页、校验文件名与固定公钥 | 更新源与信任根 |
 | `/internal/update/manager.go` | 更新状态机、事件、启动自动检查、下载/重启 | 更新（FLOW_ID：UPDATE_CHECK_001、UPDATE_INSTALL_001） |
-| `/internal/update/provider.go` | GitHub Provider 封装、平台/架构匹配、签名 fail-closed | 更新包选择与校验 |
+| `/internal/update/provider.go` | 发布页公开地址 Provider：检查与流式下载，签名 fail-closed | 更新包选择与校验 |
+| `/internal/update/web_lookup.go` | 读取 `SHA256SUMS.txt`、挑选安装程序/压缩包、下载 `.sig`、版本比较 | 免 API 限额的版本发现 |
+| `/internal/update/installer.go` | 下载安装程序到临时目录、复核 SHA-256/签名、启动向导并退出 | 安装向导（FLOW_ID：UPDATE_INSTALL_001） |
+| `/internal/update/live_test.go` | 可选联网验证（`AIDM_LIVE_UPDATE=1`） | 测试 |
 | `/internal/update/status.go` | 前端更新状态 DTO | 设置页更新模块 |
 | `/internal/ai/client.go` | OpenAI Compatible HTTP 客户端、重试、超时、错误分类 | AI 调用 |
 | `/internal/ai/prompts.go` | 生成/评分/复核系统提示词 | 生成与评分质量 |
