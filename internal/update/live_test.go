@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -44,5 +45,11 @@ func TestLiveLookup(t *testing.T) {
 	}
 	if rel.Verification == nil || len(rel.Verification.Signature) != 64 {
 		t.Fatalf("provider did not attach a verification block: %+v", rel.Verification)
+	}
+	if !strings.HasSuffix(rel.Artifact.Filename, "-installer.exe") {
+		t.Fatalf("windows should prefer the setup program, got %s", rel.Artifact.Filename)
+	}
+	if _, ok := rel.Metadata["download.url"].(string); !ok {
+		t.Fatal("release must carry a download URL")
 	}
 }
